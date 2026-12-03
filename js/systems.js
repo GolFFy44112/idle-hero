@@ -131,7 +131,9 @@ function drawPet(){
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(bx,GY+2,14,4,0,0,6.3);ctx.fill();
   ctx.shadowColor=RCOL[d.r];ctx.shadowBlur=d.r>=2?14:6;
   var pf=0,hop=walking?Math.abs(Math.sin(t*10)):1;if(walking&&hop<.25)pf=2;else if(G.petAnim>0&&G.petAnim>.32)pf=2;else if((t%3.2)<.14)pf=1;
+  ctx.save();ctx.translate(bx,GY);pxTierBack(d.r,t,2,32);ctx.restore();
   drawPetSprite(p.id,bx,by+8,2,pf);
+  ctx.shadowBlur=0;ctx.save();ctx.translate(bx,GY);pxTierFront(d.r,t,2,32);ctx.restore();
   ctx.restore();
 }
 function petCost(){return Math.floor(300*Math.pow(1.1,S.best*.5))}
@@ -162,7 +164,9 @@ function petPortrait(i,locked){
   var g=ctx.createLinearGradient(0,0,0,150);g.addColorStop(0,hsl(d.r*50+120,45,22));g.addColorStop(1,hsl(d.r*50+120,50,10));ctx.fillStyle=g;ctx.fillRect(0,0,120,150);
   var rg=ctx.createRadialGradient(60,80,5,60,80,70);rg.addColorStop(0,RCOL[d.r]+'66');rg.addColorStop(1,'transparent');ctx.fillStyle=rg;ctx.fillRect(0,0,120,150);
   if(locked&&'filter' in ctx)ctx.filter='brightness(0)';if(locked)ctx.globalAlpha=.55;
+  ctx.save();ctx.translate(60,118);pxTierBack(d.r,.4,4,80);ctx.restore();
   drawPetSprite(i,60,112,5);
+  ctx.save();ctx.translate(60,118);pxTierFront(d.r,.4,4,80);ctx.restore();
   ctx.filter='none';ctx.globalAlpha=1;
   var url=c.toDataURL();ctx=save;portCache[key]=url;return url;
 }

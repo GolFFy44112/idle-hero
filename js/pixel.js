@@ -97,6 +97,38 @@ function pxHeroSprite(hd,f,pose){
   return (hd._px[key]=pxCanvas(g,pxHeroPal(hd),'#16121f'));
 }
 
+// ---- rarity effects: N plain, R ring, SR ring + glow, SSR + gold sparkles, UR + aura pillar, orbs, embers ----
+function pxSpark(x,y,s,col){ctx.fillStyle=col;ctx.fillRect(x-s/2,y-s*1.5,s,s*3);ctx.fillRect(x-s*1.5,y-s/2,s*3,s)}
+function pxTierBack(r,t,S,h){
+  if(r<1)return;
+  var col=RCOL[r];
+  if(r===4){ctx.save();ctx.scale(.7,1);var gr=ctx.createRadialGradient(0,-h*.45,4,0,-h*.45,h*.95);gr.addColorStop(0,'rgba(255,60,110,'+(.45+.12*Math.sin(t*3))+')');gr.addColorStop(.6,'rgba(160,40,255,.18)');gr.addColorStop(1,'rgba(160,40,255,0)');ctx.fillStyle=gr;ctx.fillRect(-h*1.4,-h*1.45,h*2.8,h*1.5);ctx.restore()}
+  if(r===3){var g3=ctx.createRadialGradient(0,-h*.5,4,0,-h*.5,h*.8);g3.addColorStop(0,'rgba(255,200,80,.28)');g3.addColorStop(1,'rgba(255,200,80,0)');ctx.fillStyle=g3;ctx.fillRect(-h,-h*1.3,h*2,h*1.4)}
+  // dotted ring at the feet
+  var n=r>=3?20:14,rx=10*S,ry=2.5*S,rot=t*(r>=3?1.6:1);
+  for(var i=0;i<n;i++){var a=rot+i/n*6.283,y=Math.sin(a)*ry;if(y<0)continue;ctx.globalAlpha=.45+.35*Math.sin(t*4+i);ctx.fillStyle=(r===4&&i%2)?'#ffd24d':col;ctx.fillRect(Math.round(Math.cos(a)*rx-S/2),Math.round(y-S/2),S,S)}
+  ctx.globalAlpha=1;
+}
+function pxTierFront(r,t,S,h){
+  if(r<1)return;
+  var col=RCOL[r],i,u,x,y;
+  // front half of the ring
+  var n=r>=3?20:14,rx=10*S,ry=2.5*S,rot=t*(r>=3?1.6:1);
+  for(i=0;i<n;i++){var a=rot+i/n*6.283;y=Math.sin(a)*ry;if(y>=0)continue;ctx.globalAlpha=.45+.35*Math.sin(t*4+i);ctx.fillStyle=(r===4&&i%2)?'#ffd24d':col;ctx.fillRect(Math.round(Math.cos(a)*rx-S/2),Math.round(y-S/2),S,S)}
+  ctx.globalAlpha=1;
+  if(r>=3){ // rising sparkles
+    var cnt=r===4?9:6;
+    for(i=0;i<cnt;i++){u=(t*.45+i/cnt)%1;x=Math.round((rnd(i*7+r)*2-1)*10*S);y=Math.round(-u*h*1.25);
+      ctx.globalAlpha=Math.sin(u*Math.PI);
+      if(i%3===0)pxSpark(x,y,Math.max(1,S*.6),r===4?'#ffe0f0':'#fff3b0');else{ctx.fillStyle=r===4?(i%2?'#ff5a7a':'#ffb84d'):'#ffd24d';ctx.fillRect(x,y,S,S)}}
+    ctx.globalAlpha=1;
+  }
+  if(r===4){ // orbiting orbs
+    for(i=0;i<3;i++){var b=t*2.2+i*2.094,ox=Math.cos(b)*12*S,oy=-h*.55+Math.sin(b)*3*S;if(Math.sin(b)>0)continue;
+      ctx.fillStyle='#fff';ctx.fillRect(Math.round(ox-S),Math.round(oy-S),S*2,S*2);ctx.fillStyle='#ff5a7a';ctx.globalAlpha=.6;ctx.fillRect(Math.round(ox-S*1.5),Math.round(oy-S*.5),S*3,S);ctx.fillRect(Math.round(ox-S*.5),Math.round(oy-S*1.5),S,S*3);ctx.globalAlpha=1}
+  }
+}
+
 // ---- weapons: drawn pointing up; 'H' is the hand (pivot), '@' is a pivot drawn in weapon colour ----
 var PX_WEAP={
  axe:[".22L22.","322L223","322L223",".22L22.","...L...","...L...","...L...","...L...","...L...","...L...","...H...","...l..."],
@@ -158,7 +190,12 @@ function drawHeroModel(hd,o){
   var pose=0;
   if(walking){var ph=((t*14/Math.PI)%2+2)%2;pose=ph<.5?0:(ph<1?1:(ph<1.5?0:2));f&=2}
   if(p>=0){if(p<.3)pose=4;else if(p<.75)pose=3;f&=2}
+  var tier=dead?0:hd.r;
+  pxTierBack(tier,t,S4,26*S4);
+  if(tier>=2){ctx.shadowColor=tier===4?'hsl('+((t*120)%360)+',100%,65%)':RCOL[tier];ctx.shadowBlur=(tier===2?6:tier===3?10:14)+Math.sin(t*4)*3}
   ctx.drawImage(pxHeroSprite(hd,f,pose),-PXW*S4/2,-31*S4,PXW*S4,PXH*S4);
+  ctx.shadowBlur=0;
+  pxTierFront(tier,t,S4,26*S4);
   if(pose===3&&p<.5&&!dead){ // dust kicked up by the lunge
     ctx.fillStyle='rgba(230,220,200,'+(.6*(1-(p-.3)/.2))+')';for(var di=0;di<4;di++){var dd=(p-.3)*90+di*6;ctx.fillRect(Math.round(-7.5*S4-dd-di*4),-4-di*3,S4,S4)}
   }
