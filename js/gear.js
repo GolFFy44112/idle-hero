@@ -29,7 +29,7 @@ function gainItem(it,fromForge){
     note='สวมใส่อัตโนมัติ';
   }else if(S.autoSellWeak&&cur&&itemScore(it)<=itemScore(cur)){S.gold+=sellVal(it);return 'sold'}
   else if(!addInv(it))return 'full';
-  addText(HX+10,GY-190,'🎁 '+it.nm,GCOL[it.r],17,-45);
+  addText(HX+10,GY-150,'🎁 '+it.nm,GCOL[it.r],17,-45);
   if(it.r>=3||it.stg)toast('🎁 ได้ '+it.nm+' ('+SLOTN[it.slot]+')'+(note?' · '+note:''));
   return note?'equip':'bag';
 }

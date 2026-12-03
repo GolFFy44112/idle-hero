@@ -114,24 +114,24 @@ function petAct(){
   var fight=G.state==='fight'&&m&&m.hp>0;
   if((t==='strike'||t==='dot'||t==='stun'||t==='gold'||t==='buff')&&!fight)return;
   if((t==='heal'||t==='shield')&&G.state==='hdead')return;
-  G.petT=d.a.cd;G.petAnim=.4;addText(HX-64,GY-96,d.an,RCOL[d.r],14,-40);
+  G.petT=d.a.cd;G.petAnim=.4;addText(HX-74,GY-70,d.an,RCOL[d.r],14,-40);
   if(t==='strike'){fxAdd({k:'proj',x:HX-50,y:GY-40,x2:m.x-10,y2:GY-55,max:.3,col:RCOL[d.r]});sched(.3,function(){if(mAlive(m))dealDamage(stats().atk*v,'skill')})}
   else if(t==='dot'){m.dots.push({dps:s.atk*v/5,t:5,col:'#8cff6a'})}
   else if(t==='stun'){m.stun=Math.max(m.stun,v*(m.boss?.5:1))}
   else if(t==='gold'){var g=m.gold*s.gm*v;S.gold+=g;G.gainWin+=g;addText(m.x,GY-150,'+'+fmt(g)+' 🪙','#ffd24d',18)}
   else if(t==='buff'){G.buffs.atk={v:Math.max(v,G.buffs.atk?G.buffs.atk.v:0),t:8};markDirty()}
-  else if(t==='heal'){var h=mx*v;G.hp=Math.min(mx,G.hp+h);addText(HX,GY-168,'+'+fmt(h),'#5df2a0',18)}
+  else if(t==='heal'){var h=mx*v;G.hp=Math.min(mx,G.hp+h);addText(HX,GY-130,'+'+fmt(h),'#5df2a0',18)}
   else if(t==='shield'){if(!G.shield||G.shield.v<mx*v)G.shield={v:mx*v,t:6}}
 }
 function drawPet(){
   var p=pet();if(!p)return;
   var d=p.d,t=G.time,walking=G.state==='walk';
-  var bx=HX-92,by=GY-8+(walking?-Math.abs(Math.sin(t*10))*6:Math.sin(t*3)*3)-(G.petAnim>0?Math.sin(G.petAnim/.4*Math.PI)*24:0);
+  var bx=HX-74,by=GY-8+(walking?-Math.abs(Math.sin(t*10))*6:Math.sin(t*3)*3)-(G.petAnim>0?Math.sin(G.petAnim/.4*Math.PI)*24:0);
   ctx.save();
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(bx,GY+2,14,4,0,0,6.3);ctx.fill();
   ctx.shadowColor=RCOL[d.r];ctx.shadowBlur=d.r>=2?14:6;
   var pf=0,hop=walking?Math.abs(Math.sin(t*10)):1;if(walking&&hop<.25)pf=2;else if(G.petAnim>0&&G.petAnim>.32)pf=2;else if((t%3.2)<.14)pf=1;
-  drawPetSprite(p.id,bx,by+8,3,pf);
+  drawPetSprite(p.id,bx,by+8,2,pf);
   ctx.restore();
 }
 function petCost(){return Math.floor(300*Math.pow(1.1,S.best*.5))}
