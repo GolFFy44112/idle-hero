@@ -65,3 +65,63 @@ test('corrupted save does not crash', () => {
   assert.strictEqual(g.load(), false);
   assert.strictEqual(g.S.stage, 1);
 });
+
+test('legacy save without version migrates to current version', () => {
+  const store = makeStorage();
+  store.setItem(KEY, JSON.stringify({ gold: 9, stage: 2, heroes: { 0: { lv: 3, exp: 0, star: 1, sig: 1, sk: [1, 1, 1] } }, active: 0 }));
+  const g = loadGame({ localStorage: store });
+  assert.strictEqual(g.load(), true);
+  assert.strictEqual(g.S.v, g.SAVE_VERSION);
+  assert.strictEqual(g.S.heroes[0].lv, 3);
+  g.save();
+  assert.strictEqual(JSON.parse(store.getItem(KEY)).v, g.SAVE_VERSION);
+});
+
+test('migrations run in order from the saved version', () => {
+  const g = loadGame();
+  const seen = [];
+  g.SAVE_VERSION = 4;
+  g.MIGRATIONS[1] = (d) => { seen.push(1); return d; };
+  g.MIGRATIONS[2] = (d) => { seen.push(2); d.gold = (d.gold || 0) + 1; return d; };
+  g.MIGRATIONS[3] = (d) => { seen.push(3); d.gold *= 10; return d; };
+  const out = g.migrate({ v: 2, gold: 1 });
+  assert.deepStrictEqual(seen, [2, 3]);
+  assert.strictEqual(out.gold, 20);
+  assert.strictEqual(out.v, 4);
+});
+
+test('a save from a newer version still loads', () => {
+  const g = loadGame();
+  const f = g.parseSave(JSON.stringify({ v: 99, gold: 5, heroes: { 0: { lv: 1, exp: 0, star: 1, sig: 1, sk: [1, 1, 1] } } }));
+  assert.ok(f);
+  assert.strictEqual(f.gold, 5);
+});
+
+test('export -> import round-trips, including Thai text', () => {
+  const g = loadGame();
+  g.S.gold = 777; g.S.stage = 33;
+  g.S.inv.push({ id: 1, nm: 'ดาบเพลิง +3', slot: 'weapon', r: 2, enh: 3, main: { s: 'atk', v: 0.3 }, af: [] });
+  const code = g.exportSave();
+  assert.ok(code.startsWith('IDLEHERO1:'));
+  const f = g.decodeSave(code);
+  assert.strictEqual(f.gold, 777);
+  assert.strictEqual(f.stage, 33);
+  assert.strictEqual(f.inv[0].nm, 'ดาบเพลิง +3');
+  // whitespace / line breaks from copy-paste are tolerated
+  const wrapped = code.slice(0, 20) + '\n' + code.slice(20, 50) + ' ' + code.slice(50);
+  assert.strictEqual(g.decodeSave('  ' + wrapped + '\n').gold, 777);
+});
+
+test('import also accepts raw JSON', () => {
+  const g = loadGame();
+  const f = g.decodeSave(JSON.stringify({ gold: 3, heroes: { 2: { lv: 1, exp: 0, star: 1, sig: 1, sk: [1, 1, 1] } } }));
+  assert.strictEqual(f.gold, 3);
+  assert.strictEqual(f.active, 2);
+});
+
+test('import rejects garbage', () => {
+  const g = loadGame();
+  for (const bad of ['', 'hello', 'IDLEHERO1:!!!!', 'IDLEHERO1:' + Buffer.from('{"a":1}').toString('base64'), '[1,2]', '{"gold":1}', 'null']) {
+    assert.strictEqual(g.decodeSave(bad), null, JSON.stringify(bad));
+  }
+});

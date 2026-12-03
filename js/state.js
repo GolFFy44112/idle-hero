@@ -1,26 +1,68 @@
 'use strict';
 var KEY='idle-hero-knight-v2';
+var SAVE_VERSION=2; // see 'save format' below
 
 // ================= STATE =================
 var SO=SLOTS;
-function fresh(){return {gold:0,gems:1600,souls:0,stage:1,runMax:1,best:1,bossGem:0,lv:{atk:0,spd:0,hp:0,crit:0,cdmg:0,gold:0},
+function fresh(){return {v:SAVE_VERSION,gold:0,gems:1600,souls:0,stage:1,runMax:1,best:1,bossGem:0,lv:{atk:0,spd:0,hp:0,crit:0,cdmg:0,gold:0},
  farm:false,auto:false,kills:0,gps:0,last:Date.now(),pity:0,pulls:0,
  heroes:{0:{lv:1,exp:0,star:1,sig:1,sk:[1,1,1]}},active:0,sel:0,
  inv:[],eq:{weapon:null,helm:null,armor:null,boots:null,ring:null},nid:1,autoSell:1,autoEquip:true,
  stones:0,prot:0,pets:{},petActive:-1,petSel:0,ppity:0,ppulls:0,st:{},ach:{},day:'',dq:null,shop:null,tix:5,dtier:1,autoSellWeak:true,protOn:true}}
 var S=fresh();
+// ---- save format ----
+// KEY stays 'idle-hero-knight-v2' so existing saves keep loading.
+// S.v is the save schema version. Saves written before versioning have no v
+// and are treated as version 1. To change the save format: bump SAVE_VERSION
+// and add MIGRATIONS[old] that turns a version-old save into version old+1.
+var MIGRATIONS={
+  // 1 -> 2: version field introduced; data layout unchanged
+  1:function(d){return d}
+};
+function migrate(d){
+  var v=+d.v||1;
+  while(v<SAVE_VERSION){if(MIGRATIONS[v])d=MIGRATIONS[v](d)||d;v++}
+  d.v=Math.max(v,+d.v||1);
+  return d;
+}
+// raw JSON string -> complete state object, or null if unusable
+function parseSave(raw){
+  try{
+    var d=JSON.parse(raw);
+    if(!d||typeof d!=='object'||Array.isArray(d))return null;
+    d=migrate(d);
+    var f=fresh();
+    for(var k in f){if(d[k]!==undefined)f[k]=d[k]}
+    for(var j in fresh().lv){if(!f.lv[j])f.lv[j]=0}
+    if(!f.heroes||typeof f.heroes!=='object')f.heroes={};
+    if(!f.heroes[0]&&Object.keys(f.heroes).length===0)f.heroes[0]=fresh().heroes[0];
+    if(!f.heroes[f.active])f.active=+Object.keys(f.heroes)[0];
+    return f;
+  }catch(e){return null}
+}
 function load(){
   try{
     var raw=localStorage.getItem(KEY);if(!raw)return false;
-    var d=JSON.parse(raw),f=fresh();
-    for(var k in f){if(d[k]!==undefined)f[k]=d[k]}
-    for(var j in fresh().lv){if(!f.lv[j])f.lv[j]=0}
-    if(!f.heroes[0]&&Object.keys(f.heroes).length===0)f.heroes[0]=fresh().heroes[0];
-    if(!f.heroes[f.active])f.active=+Object.keys(f.heroes)[0];
+    var f=parseSave(raw);if(!f)return false;
     S=f;return true;
   }catch(e){return false}
 }
-function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){S.last=Date.now();S.v=SAVE_VERSION;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+// ---- export / import as text ----
+var EXPORT_PREFIX='IDLEHERO1:';
+function b64enc(str){return btoa(unescape(encodeURIComponent(str)))}
+function b64dec(str){return decodeURIComponent(escape(atob(str)))}
+function exportSave(){S.last=Date.now();S.v=SAVE_VERSION;return EXPORT_PREFIX+b64enc(JSON.stringify(S))}
+// text -> state object or null. Accepts the exported code or plain JSON.
+function decodeSave(text){
+  text=String(text||'').trim();if(!text)return null;
+  var raw=text;
+  if(text.indexOf(EXPORT_PREFIX)===0){try{raw=b64dec(text.slice(EXPORT_PREFIX.length).replace(/\s+/g,''))}catch(e){return null}}
+  var f=parseSave(raw);
+  if(!f||!raw||raw.indexOf('"heroes"')<0)return null;
+  return f;
+}
 
 // ================= HELPERS =================
 var SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];

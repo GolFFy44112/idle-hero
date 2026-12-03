@@ -158,7 +158,7 @@ document.addEventListener('click',function(ev){
 });
 document.addEventListener('change',function(ev){var t=ev.target;if(t.dataset&&t.dataset.sel==='autoSell'){S.autoSell=+t.value}});
 $('modes').addEventListener('click',function(ev){var b=ev.target.closest('.mode');if(!b)return;mode=b.dataset.m;[].forEach.call(document.querySelectorAll('.mode'),function(x){x.classList.toggle('on',x===b)});refreshUI()});
-window.addEventListener('keydown',function(e){if(e.repeat||e.target.tagName==='SELECT')return;var k=e.key.toLowerCase();if(k==='q')castSkill(0);if(k==='w')castSkill(1);if(k==='e')castSkill(2)});
+window.addEventListener('keydown',function(e){if(e.repeat||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;var k=e.key.toLowerCase();if(k==='q')castSkill(0);if(k==='w')castSkill(1);if(k==='e')castSkill(2)});
 function armed(btn,label,action){
   var t=null,orig=btn.textContent;
   btn.addEventListener('click',function(){
@@ -176,6 +176,33 @@ armed($('resetBtn'),'⚠️ ลบทั้งหมดจริง? กดอ�
   S=fresh();dailyCheck(true);G.mode='stage';G.dg=null;markDirty();G.hp=heroMax();G.cds=[0,0,0];G.buffs={};G.shield=null;startWalk();save();renderAll();toast('เริ่มเกมใหม่แล้ว');
 });
 $('saveBtn').addEventListener('click',function(){save();toast('💾 เซฟแล้ว')});
+// ---- export / import ----
+function resetRuntime(){G.mode='stage';G.dg=null;markDirty();G.hp=heroMax();G.m=null;G.cds=[0,0,0];G.buffs={};G.shield=null;startWalk()}
+function showExport(){
+  $('mbox').innerHTML='<h3>📤 ส่งออกเซฟ</h3><div class="info">คัดลอกโค้ดนี้เก็บไว้ แล้วนำไปวางที่ "นำเข้าเซฟ" บนเครื่องหรือเบราว์เซอร์อื่นได้</div>'+
+    '<textarea id="saveTxt" class="savetxt" readonly></textarea>'+
+    '<div class="row" style="justify-content:center"><button class="btn blue" id="copySave">📋 คัดลอก</button><button class="btn" data-act="closem">ปิด</button></div>';
+  var ta=$('saveTxt');ta.value=exportSave();$('modal').classList.add('on');ta.focus();ta.select();
+  $('copySave').addEventListener('click',function(){
+    ta.select();
+    var done=function(){toast('📋 คัดลอกโค้ดเซฟแล้ว')};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(done,function(){try{document.execCommand('copy');done()}catch(e){}});
+    else{try{document.execCommand('copy');done()}catch(e){}}
+  });
+}
+function showImport(){
+  $('mbox').innerHTML='<h3>📥 นำเข้าเซฟ</h3><div class="info">วางโค้ดเซฟที่ส่งออกไว้ <b>ความคืบหน้าปัจจุบันจะถูกแทนที่ทั้งหมด</b></div>'+
+    '<textarea id="saveTxt" class="savetxt" placeholder="IDLEHERO1:..."></textarea><div class="info" id="impMsg"></div>'+
+    '<div class="row" style="justify-content:center"><button class="btn" id="doImport">นำเข้า</button><button class="btn" data-act="closem">ยกเลิก</button></div>';
+  $('modal').classList.add('on');$('saveTxt').focus();
+  armed($('doImport'),'แทนที่เซฟปัจจุบัน? กดอีกครั้ง',function(){
+    var f=decodeSave($('saveTxt').value);
+    if(!f){$('impMsg').textContent='❌ โค้ดเซฟไม่ถูกต้อง';return}
+    S=f;dailyCheck(true);resetRuntime();save();renderAll();$('modal').classList.remove('on');toast('📥 นำเข้าเซฟเรียบร้อย');
+  });
+}
+$('exportBtn').addEventListener('click',showExport);
+$('importBtn').addEventListener('click',showImport);
 
 // ---- offline ----
 function applyOffline(sec){

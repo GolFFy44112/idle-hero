@@ -113,8 +113,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:20/9}
 .bag{max-height:380px;overflow:auto;padding-right:2px}
 .up2{color:var(--ok)}.dn{color:var(--bad)}
 select{background:#0f1536;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit;font-size:12px}
-.sm2{display:flex;gap:8px;margin-top:10px}
-.sm2 button{flex:1;background:var(--card);border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:6px;font:inherit;font-size:12px;cursor:pointer}
+.sm2{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sm2 button{flex:1 1 40%;background:var(--card);border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:6px;font:inherit;font-size:12px;cursor:pointer}
 .sm2 button:hover{color:var(--text)}
 .ib{display:flex;flex-direction:column;gap:4px}
 .shopg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -125,3 +125,4 @@ select{background:#0f1536;color:var(--text);border:1px solid var(--line);border-
 .skr .bar{margin:4px 0}
 .hc.act{box-shadow:0 0 0 2px var(--acc)}
 input[type=range]{accent-color:#ffd24d}
+.savetxt{width:100%;min-height:120px;margin:10px 0;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px;font:12px/1.4 monospace;word-break:break-all;resize:vertical}

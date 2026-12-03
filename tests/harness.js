@@ -32,6 +32,9 @@ function loadGame(opts) {
   const noop = () => {};
   const sandbox = {
     console,
+    // browser base64 (latin1 strings), strict like the real atob
+    btoa: (s) => Buffer.from(s, 'latin1').toString('base64'),
+    atob: (s) => { if (!/^[A-Za-z0-9+/=]*$/.test(s)) throw new Error('bad base64'); return Buffer.from(s, 'base64').toString('latin1'); },
     setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0,
     localStorage: storage,
     document: { getElementById: fakeEl, querySelectorAll: () => [], addEventListener: noop, createElement: fakeEl },
