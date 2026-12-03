@@ -82,7 +82,7 @@ function drawMonster(m){
   if(m.hurt>0&&'filter' in ctx)ctx.filter='brightness('+(1+m.hurt*2)+')';
   else if(m.stun>0&&'filter' in ctx)ctx.filter='saturate(.5) brightness(.9)';
   ctx.scale(m.sc,m.sc);
-  var top=DRAW[m.kind](t,m.hue);
+  var top=DRAW[m.kind](t,m.hue,m.atkP);
   if(m.boss){ctx.fillStyle='#ffd24d';ctx.beginPath();var cy=-top+4;ctx.moveTo(-14,cy);ctx.lineTo(-14,cy-14);ctx.lineTo(-7,cy-6);ctx.lineTo(0,cy-18);ctx.lineTo(7,cy-6);ctx.lineTo(14,cy-14);ctx.lineTo(14,cy);ctx.closePath();ctx.fill()}
   if('filter' in ctx)ctx.filter='none';
   if(m.stun>0){ctx.font='700 16px Prompt,sans-serif';ctx.textAlign='center';ctx.fillText('💫',Math.sin(t*6)*12,-top-18)}

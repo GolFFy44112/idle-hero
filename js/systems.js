@@ -130,7 +130,8 @@ function drawPet(){
   ctx.save();
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(bx,GY+2,14,4,0,0,6.3);ctx.fill();
   ctx.shadowColor=RCOL[d.r];ctx.shadowBlur=d.r>=2?14:6;
-  drawPetSprite(p.id,bx,by+8,3);
+  var pf=0,hop=walking?Math.abs(Math.sin(t*10)):1;if(walking&&hop<.25)pf=2;else if(G.petAnim>0&&G.petAnim>.32)pf=2;else if((t%3.2)<.14)pf=1;
+  drawPetSprite(p.id,bx,by+8,3,pf);
   ctx.restore();
 }
 function petCost(){return Math.floor(300*Math.pow(1.1,S.best*.5))}

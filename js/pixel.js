@@ -59,9 +59,18 @@ function pxHeroPal(hd){
     Y:'#ffd24d',y:'#c99a2a',K:'#2a2440',w:hd.wings||'#fff',V:hd.wings?pxShade(hd.wings,-.45):'#000',W:hd.wings?pxShade(hd.wings,-.25):'#000'};
 }
 function pxPad(rows){return rows.map(function(r){return '......'+r})}
-// frame f: bit0 = head bob, bit1 = wing flap
-function pxHeroSprite(hd,f){
-  hd._px=hd._px||[];if(hd._px[f])return hd._px[f];
+// move the cells of a rectangle by (dx,dy); cells left behind become empty
+function pxShift(g,x0,x1,y0,y1,dx,dy){
+  var cut=[],j,i;
+  for(j=y0;j<=y1;j++)for(i=x0;i<=x1;i++){if(g[j]&&g[j][i]!==undefined&&g[j][i]!=='.'){cut.push([i,j,g[j][i]]);g[j][i]='.'}}
+  cut.forEach(function(c){var X=c[0]+dx,Y=c[1]+dy;if(Y>=0&&Y<g.length&&X>=0&&X<g[0].length)g[Y][X]=c[2]});
+}
+// sprite index = pose*4 + f; f bit0 = head bob, bit1 = wing flap
+// pose 0 idle, 1 walk (left foot up), 2 walk (right foot up), 3 attack lunge, 4 attack wind-up
+var PXPOSE={idle:0,walkA:1,walkB:2,lunge:3,wind:4};
+function pxHeroSprite(hd,f,pose){
+  pose=pose||0;var key=pose*4+f;
+  hd._px=hd._px||[];if(hd._px[key])return hd._px[key];
   var g=pxGrid(PXW,PXH),bob=f&1,flap=(f>>1)&1;
   if(hd.wings)pxStamp(g,pxMirror(PX_WINGS[1],18),0,PX_WINGS[0]-flap);
   if(hd.cape)pxStamp(g,pxMirror(pxPad(PX_CAPE[1]),18),0,PX_CAPE[0]);
@@ -69,7 +78,23 @@ function pxHeroSprite(hd,f){
   var hdr=PX_HEAD[hd.head]||PX_HEAD.hair;pxStamp(g,pxMirror(pxPad(hdr[1]),18),0,hdr[0]+bob);
   if(hd.head==='horns')pxStamp(g,pxMirror(pxPad(PX_HORNS[1]),18),0,PX_HORNS[0]+bob);
   if(hd.head==='halo')pxStamp(g,pxMirror(pxPad(PX_HALO[1]),18),0,PX_HALO[0]+(f%2?0:-1));
-  return (hd._px[f]=pxCanvas(g,pxHeroPal(hd),'#16121f'));
+  var L0=hd.robe?28:26; // first row of legs / robe hem
+  if(pose===1||pose===2){
+    // step: one foot lifted, the other planted; the free arm swings the other way
+    var up=pose===1?[0,17]:[18,35],dn=pose===1?[18,35]:[0,17];
+    if(hd.robe){pxShift(g,0,35,L0,31,pose===1?-1:1,0)}
+    else{pxShift(g,up[0],up[1],L0,31,pose===1?1:-1,-1)}
+    pxShift(g,8,12,24,25,0,pose===1?1:-1);
+  }else if(pose===3){
+    // lunge: upper body leans forward, legs spread into a stance
+    pxShift(g,0,35,0,L0-1,1,1);
+    if(!hd.robe){pxShift(g,0,17,L0,31,-1,0);pxShift(g,18,35,L0,31,1,0)}
+    else pxShift(g,0,35,L0,31,-1,0);
+  }else if(pose===4){
+    // wind-up: lean back, crouch a little
+    pxShift(g,0,35,0,L0-1,-1,1);
+  }
+  return (hd._px[key]=pxCanvas(g,pxHeroPal(hd),'#16121f'));
 }
 
 // ---- weapons: drawn pointing up; 'H' is the hand (pivot), '@' is a pivot drawn in weapon colour ----
@@ -130,7 +155,13 @@ function drawHeroModel(hd,o){
   ctx.translate(0,-bob);
   if(o.hurt>0&&'filter' in ctx)ctx.filter='brightness('+(1+o.hurt*1.6)+') saturate(.7)';
   var f=(Math.sin(t*2.5)>0?1:0)|(Math.sin(t*(walking?10:3))>0?2:0);
-  ctx.drawImage(pxHeroSprite(hd,f),-PXW*S4/2,-31*S4,PXW*S4,PXH*S4);
+  var pose=0;
+  if(walking){var ph=((t*14/Math.PI)%2+2)%2;pose=ph<.5?0:(ph<1?1:(ph<1.5?0:2));f&=2}
+  if(p>=0){if(p<.3)pose=4;else if(p<.75)pose=3;f&=2}
+  ctx.drawImage(pxHeroSprite(hd,f,pose),-PXW*S4/2,-31*S4,PXW*S4,PXH*S4);
+  if(pose===3&&p<.5&&!dead){ // dust kicked up by the lunge
+    ctx.fillStyle='rgba(230,220,200,'+(.6*(1-(p-.3)/.2))+')';for(var di=0;di<4;di++){var dd=(p-.3)*90+di*6;ctx.fillRect(Math.round(-30-dd-di*4),-4-di*3,4,4)}
+  }
   // weapon, rotating around the right hand
   var ang=.55,ext=0,sw=walking?Math.sin(t*14):0;
   if(style==='swing'){
@@ -147,7 +178,7 @@ function drawHeroModel(hd,o){
   else if(style==='thrust')rot=wp.k==='fist'?0:(ang-.9)*3.5;
   else if(style==='cast')rot=ang-.35;
   else rot=wp.k==='gun'?ang+.37:ang-1.2;
-  var hx=26,hy=-26;
+  var hx=26,hy=-26;if(pose===3){hx+=4;hy+=4}else if(pose===4){hx-=4;hy+=4}else if(pose===1||pose===2){hy+=0}
   if(wp.k==='fist')hx+=ext;else{hx+=Math.sin(rot)*ext;hy-=Math.cos(rot)*ext}
   if(p>=.3&&p<.75&&style==='swing'){
     ctx.save();ctx.globalAlpha=.55*al*(1-(p-.3)/.45);ctx.strokeStyle=wp.c;ctx.lineWidth=12;ctx.lineCap='butt';ctx.beginPath();ctx.arc(hx,hy,66,-.95-Math.PI/2,ang-.55-Math.PI/2);ctx.stroke();ctx.restore();
@@ -198,15 +229,22 @@ var PX_PETS=[
  [{A:'#a8b0d0',a:'#7a84a8',R:'#ff4a6a'},["...YYYYR","AA.AAAAA","AAAAAAAA","AaAAEiAA","AaAAEEAA","AaAAAAAA","AaaAAAAA",".aaAWAAA","..a.W.AA","..aAA.AA",".aAAAA.A",".aAAAAAA","..aAAAAA","..YY..YY"]]
 ];
 var PXPW=20,PXPH=18;
-function pxPetSprite(i){
-  var d=PETS[i];if(d._px)return d._px;
+// frame 0 normal, 1 blink, 2 squash (crouch before / after a hop)
+function pxPetSprite(i,fr){
+  fr=fr||0;var d=PETS[i];d._px=d._px||[];if(d._px[fr])return d._px[fr];
   var def=PX_PETS[i]||PX_PETS[0],rows=pxMirror(def[1],10),g=pxGrid(PXPW,PXPH);
   pxStamp(g,rows,0,PXPH-1-rows.length);
   var pal={};for(var k in PX_PET_COMMON)pal[k]=PX_PET_COMMON[k];for(k in def[0])pal[k]=def[0][k];
   if(!pal.a&&pal.A)pal.a=pxShade(pal.A,-.3);
-  return (d._px=pxCanvas(g,pal,'#16121f'));
+  if(fr===1){ // close the eyes: lowest eye cell in each column becomes a line, the rest skin
+    for(var x=0;x<PXPW;x++){var low=-1;for(var y=0;y<PXPH;y++)if(g[y][x]==='E'||g[y][x]==='i')low=y;
+      for(y=0;y<PXPH;y++)if(g[y][x]==='E'||g[y][x]==='i')g[y][x]=y===low?'E':(g[y][x+1]&&g[y][x+1]!=='.'&&g[y][x+1]!=='E'&&g[y][x+1]!=='i'?g[y][x+1]:(g[y][x-1]||'a'))}
+  }else if(fr===2){
+    pxShift(g,0,PXPW-1,0,PXPH-3,0,1);
+  }
+  return (d._px[fr]=pxCanvas(g,pal,'#16121f'));
 }
-function drawPetSprite(i,x,y,s){var c=pxPetSprite(i);pxDraw(c,Math.round(x-c.width*s/2),Math.round(y-(PXPH-1)*s),s)}
+function drawPetSprite(i,x,y,s,fr){var c=pxPetSprite(i,fr);pxDraw(c,Math.round(x-c.width*s/2),Math.round(y-(PXPH-1)*s),s)}
 
 // ================= MONSTERS =================
 // [scale, half width, frames...]; colours come from the monster's hue
@@ -236,24 +274,30 @@ function pxMonPal(kind,h){
   return {A:hsl(h,70,52),a:hsl(h,70,38),B:hsl(h,80,78),W:'#ffffff',E:'#1a1a2e',K:'#1a1a2e'};
 }
 var pxMonCache={};
-function pxMonSprite(kind,h,f){
-  var def=PX_MON[kind],fr=def[2],key=kind+'|'+Math.round(h)+'|'+(f%fr.length);
+// v: 0 normal, 1 breathe (upper body down 1), 2 lean in to attack (upper body toward the hero)
+function pxMonSprite(kind,h,f,v){
+  v=v||0;var def=PX_MON[kind],fr=def[2],key=kind+'|'+Math.round(h)+'|'+(f%fr.length)+'|'+v;
   if(pxMonCache[key])return pxMonCache[key];
-  var rows=pxMirror(fr[f%fr.length],def[1]),g=pxGrid(def[1]*2,rows.length);pxStamp(g,rows,0,0);
+  var rows=pxMirror(fr[f%fr.length],def[1]),w=def[1]*2,g=pxGrid(w+2,rows.length+1);pxStamp(g,rows,1,1);
+  var cut=Math.floor(rows.length*.65);
+  if(v===1)pxShift(g,0,w+1,0,cut,0,1);
+  else if(v===2){pxShift(g,0,w+1,0,cut,-1,1);if(kind==='golem'||kind==='goblin'||kind==='skeleton')pxShift(g,0,Math.floor(w/2),cut+1,rows.length,-1,0)}
   return (pxMonCache[key]=pxCanvas(g,pxMonPal(kind,h),'#120c1c'));
 }
-// DRAW[kind](t,hue) draws the monster with its feet at (0,0) and returns its height
-function pxMonDraw(kind,t,h,f,lift){
-  var s=PX_MON[kind][0],c=pxMonSprite(kind,h,f),w=c.width*s,hh=c.height*s;
-  pxDraw(c,-w/2,-hh-lift,s);return hh+lift+4;
+// DRAW[kind](t,hue,atk) draws the monster with its feet at (0,0) and returns its height; atk = attack progress or -1
+function pxMonDraw(kind,t,h,f,lift,atk){
+  var s=PX_MON[kind][0],v=(atk!==undefined&&atk>=0&&atk<.8)?2:((kind==='skeleton'||kind==='golem')&&Math.sin(t*2.6)>0?1:0);
+  if(v===2&&kind==='slime')f=1;if(v===2&&kind==='bat')f=1;
+  var c=pxMonSprite(kind,h,f,v),w=c.width*s,hh=c.height*s;
+  pxDraw(c,-w/2,-hh-lift+s,s);return hh+lift+4-s;
 }
 var DRAW={
- slime:function(t,h){return pxMonDraw('slime',t,h,Math.sin(t*4)>0?0:1,0)},
- bat:function(t,h){return pxMonDraw('bat',t,h,Math.sin(t*14)>0?0:1,Math.round(30+Math.sin(t*3)*8))},
- goblin:function(t,h){return pxMonDraw('goblin',t,h,0,Math.sin(t*5)>0?4:0)},
- skeleton:function(t,h){return pxMonDraw('skeleton',t,h,0,0)},
- ghost:function(t,h){var a=ctx.globalAlpha;ctx.globalAlpha=a*.88;var r=pxMonDraw('ghost',t,h,Math.sin(t*4)>0?0:1,Math.round(14+Math.sin(t*2.4)*8));ctx.globalAlpha=a;return r},
- golem:function(t,h){return pxMonDraw('golem',t,h,0,0)}
+ slime:function(t,h,a){return pxMonDraw('slime',t,h,Math.sin(t*4)>0?0:1,0,a)},
+ bat:function(t,h,a){return pxMonDraw('bat',t,h,Math.sin(t*14)>0?0:1,Math.round(30+Math.sin(t*3)*8),a)},
+ goblin:function(t,h,a){return pxMonDraw('goblin',t,h,0,Math.sin(t*5)>0?4:0,a)},
+ skeleton:function(t,h,a){return pxMonDraw('skeleton',t,h,0,0,a)},
+ ghost:function(t,h,a){var al=ctx.globalAlpha;ctx.globalAlpha=al*.88;var r=pxMonDraw('ghost',t,h,Math.sin(t*4)>0?0:1,Math.round(14+Math.sin(t*2.4)*8),a);ctx.globalAlpha=al;return r},
+ golem:function(t,h,a){return pxMonDraw('golem',t,h,0,0,a)}
 };
 
 // ================= BACKGROUND =================
