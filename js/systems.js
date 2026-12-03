@@ -126,11 +126,11 @@ function petAct(){
 function drawPet(){
   var p=pet();if(!p)return;
   var d=p.d,t=G.time,walking=G.state==='walk';
-  var bx=HX-68,by=GY-8+(walking?-Math.abs(Math.sin(t*10))*6:Math.sin(t*3)*3)-(G.petAnim>0?Math.sin(G.petAnim/.4*Math.PI)*24:0);
+  var bx=HX-92,by=GY-8+(walking?-Math.abs(Math.sin(t*10))*6:Math.sin(t*3)*3)-(G.petAnim>0?Math.sin(G.petAnim/.4*Math.PI)*24:0);
   ctx.save();
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(bx,GY+2,14,4,0,0,6.3);ctx.fill();
   ctx.shadowColor=RCOL[d.r];ctx.shadowBlur=d.r>=2?14:6;
-  ctx.font='30px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.textAlign='center';ctx.fillText(d.e,bx,by);
+  drawPetSprite(p.id,bx,by+8,3);
   ctx.restore();
 }
 function petCost(){return Math.floor(300*Math.pow(1.1,S.best*.5))}
@@ -161,7 +161,7 @@ function petPortrait(i,locked){
   var g=ctx.createLinearGradient(0,0,0,150);g.addColorStop(0,hsl(d.r*50+120,45,22));g.addColorStop(1,hsl(d.r*50+120,50,10));ctx.fillStyle=g;ctx.fillRect(0,0,120,150);
   var rg=ctx.createRadialGradient(60,80,5,60,80,70);rg.addColorStop(0,RCOL[d.r]+'66');rg.addColorStop(1,'transparent');ctx.fillStyle=rg;ctx.fillRect(0,0,120,150);
   if(locked&&'filter' in ctx)ctx.filter='brightness(0)';if(locked)ctx.globalAlpha=.55;
-  ctx.font='64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.textAlign='center';ctx.fillText(d.e,60,98);
+  drawPetSprite(i,60,112,5);
   ctx.filter='none';ctx.globalAlpha=1;
   var url=c.toDataURL();ctx=save;portCache[key]=url;return url;
 }
