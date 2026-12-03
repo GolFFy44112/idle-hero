@@ -126,3 +126,17 @@ select{background:#0f1536;color:var(--text);border:1px solid var(--line);border-
 .hc.act{box-shadow:0 0 0 2px var(--acc)}
 input[type=range]{accent-color:#ffd24d}
 .savetxt{width:100%;min-height:120px;margin:10px 0;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px;font:12px/1.4 monospace;word-break:break-all;resize:vertical}
+/* account */
+.chip.acc{cursor:pointer;color:var(--text);font-family:inherit}
+.chip.acc:hover{border-color:var(--acc)}
+.chip.acc.acc-on{border-color:var(--acc)}
+.acc-tabs{display:flex;gap:6px;max-width:340px;margin:0 auto 10px}
+.acc-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+@media(max-width:520px){.acc-cols{grid-template-columns:1fr}}
+.accform{max-width:340px;margin:0 auto;text-align:left}
+.accform label{display:block;font-size:13px;color:var(--mute);margin:8px 0}
+.accform input{display:block;width:100%;box-sizing:border-box;margin-top:4px;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font:inherit;font-size:15px}
+.accform input:focus{outline:none;border-color:var(--acc)}
+.accform .btn{margin-top:6px}
+.acc-note a{color:var(--acc)}
+.acc-pick.rec{border-color:var(--acc)}
