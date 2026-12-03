@@ -227,3 +227,9 @@ input[type=range]{accent-color:#ffd24d}
 .slst.cur small{color:var(--acc)}
 .slst.lk{opacity:.4;cursor:not-allowed}
 @media(max-width:600px){.slgrid{grid-template-columns:repeat(5,1fr);gap:4px}.sln{font-size:15px}}
+/* hero detail popup */
+.heropop{text-align:left}
+.heropop>.card{margin:0}
+.eqmini{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.eqmini span{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border:2px solid var(--line);border-radius:6px;font-size:14px}
+.eqmini i{color:var(--mute);font-style:normal;font-size:11px}
