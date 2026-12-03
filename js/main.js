@@ -5,8 +5,8 @@ resize();buildUps();markDirty();
 G.hp=heroMax();startWalk();G.stT=.6;G.m.x=lerp(W+100,MX,ease(G.stT/1.15));
 if(had)applyOffline((Date.now()-S.last)/1000);
 dailyCheck(true);
-$('stgRange').addEventListener('input',function(){$('stgLbl').textContent='ด่าน '+this.value+' / '+S.runMax});
-$('stgRange').addEventListener('change',function(){goStage(+this.value)});
+$('stgRange').addEventListener('input',function(){$('stgLbl').textContent='🔍 ด่าน '+this.value+' / '+S.runMax});
+$('stgRange').addEventListener('change',function(){openStagePop(+this.value)});
 renderAll();
 var last=performance.now(),uiT=0;
 function frame(now){

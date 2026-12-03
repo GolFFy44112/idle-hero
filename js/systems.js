@@ -17,10 +17,11 @@ function dailyCheck(silent){
 function rwText(rw,m){
   var p=[];if(rw.gems)p.push(Math.round(rw.gems*m)+'💎');if(rw.stones)p.push(Math.round(rw.stones*m)+'💠');if(rw.prot)p.push(rw.prot+'🧿');if(rw.gold)p.push(fmt(Math.floor(150*scl()*rw.gold*m))+'🪙');return p.join(' ');
 }
-function giveRw(rw,m){
-  if(rw.gems)S.gems+=Math.round(rw.gems*m);if(rw.stones)S.stones+=Math.round(rw.stones*m);if(rw.prot)S.prot+=rw.prot;if(rw.gold)S.gold+=Math.floor(150*scl()*rw.gold*m);
-  toast('🎁 รับรางวัล '+rwText(rw,m));uiDirty=true;
-}
+function rwAmt(rw,m){return {gems:rw.gems?Math.round(rw.gems*m):0,stones:rw.stones?Math.round(rw.stones*m):0,prot:rw.prot||0,gold:rw.gold?Math.floor(150*scl()*rw.gold*m):0}}
+function addAmt(tot,a){tot.gems+=a.gems;tot.stones+=a.stones;tot.prot+=a.prot;tot.gold+=a.gold;return tot}
+function payAmt(a){S.gems+=a.gems;S.stones+=a.stones;S.prot+=a.prot;S.gold+=a.gold;uiDirty=true}
+function amtText(a){var p=[];if(a.gems)p.push(a.gems+'💎');if(a.stones)p.push(a.stones+'💠');if(a.prot)p.push(a.prot+'🧿');if(a.gold)p.push(fmt(a.gold)+'🪙');return p.join(' ')}
+function giveRw(rw,m){var a=rwAmt(rw,m);payAmt(a);toast('🎁 รับรางวัล '+amtText(a))}
 function claimDaily(i){var q=S.dq.list[i];if(q.claimed||(S.dq.prog[q.id]||0)<q.n)return;q.claimed=true;giveRw(DQP[q.qi].rw,1+q.tier*.6)}
 function achClaimable(a){var v=a.val(),c=S.ach[a.id]||0,n=0;for(var i=c;i<a.th.length;i++){if(v>=a.th[i])n++;else break}return n}
 function claimAch(id){
@@ -28,13 +29,27 @@ function claimAch(id){
   if(!a||c>=a.th.length||a.val()<a.th[c])return;
   S.ach[id]=c+1;giveRw({gems:a.rw[c],stones:Math.floor(a.rw[c]/10)},1);
 }
+// one button for everything that is ready: daily quests, every reachable achievement tier, and the shop's free daily gift
+function freeGiftReady(){return !!(S.shop&&!(S.shop.bought.free>0))}
+function claimAllCount(){return claimableCount()+(freeGiftReady()?1:0)}
+function claimAll(){
+  var tot={gems:0,stones:0,prot:0,gold:0},n=0;
+  if(S.dq)S.dq.list.forEach(function(q){if(q.claimed||(S.dq.prog[q.id]||0)<q.n)return;q.claimed=true;addAmt(tot,rwAmt(DQP[q.qi].rw,1+q.tier*.6));n++});
+  ACH.forEach(function(a){var v=a.val(),c=S.ach[a.id]||0;while(c<a.th.length&&v>=a.th[c]){addAmt(tot,{gems:a.rw[c],stones:Math.floor(a.rw[c]/10),prot:0,gold:0});c++;n++}if(c>(S.ach[a.id]||0))S.ach[a.id]=c});
+  if(freeGiftReady()){S.shop.bought.free=1;addAmt(tot,{gems:60,stones:5,prot:1,gold:0});n++}
+  if(!n){toast('ยังไม่มีรางวัลให้รับ');return tot}
+  payAmt(tot);toast('🎁 รับรางวัลทั้งหมด '+n+' รายการ: '+amtText(tot));
+  return tot;
+}
 function claimableCount(){
   var n=0;if(S.dq)S.dq.list.forEach(function(q){if(!q.claimed&&(S.dq.prog[q.id]||0)>=q.n)n++});
   ACH.forEach(function(a){n+=achClaimable(a)});return n;
 }
 function renderQuests(){
   if(!S.dq)return;
-  var h='<div class="card"><h2>📅 เควสต์รายวัน (รีเซ็ตทุกเที่ยงคืน)</h2>';
+  var ca=claimAllCount();
+  var h='<div class="card claimall"><div><b>🎁 รับรางวัลทั้งหมด</b><div class="info">เควสต์รายวัน ความสำเร็จ และของขวัญฟรีในร้านค้า ในครั้งเดียว</div></div><button class="btn'+(ca?'':' no')+'" data-act="claimall">รับทั้งหมด'+(ca?' ('+ca+')':'')+'</button></div>';
+  h+='<div class="card"><h2>📅 เควสต์รายวัน (รีเซ็ตทุกเที่ยงคืน)</h2>';
   S.dq.list.forEach(function(q,i){
     var d=DQP[q.qi],pr=Math.min(S.dq.prog[q.id]||0,q.n),done=pr>=q.n,m=1+q.tier*.6;
     h+='<div class="skr"><div class="ic">📌</div><div class="mid"><div class="nm">'+d.txt+' '+q.n+' <i>'+fmt(pr)+'/'+q.n+'</i></div><div class="bar"><i style="width:'+(pr/q.n*100)+'%"></i></div><div class="ds">รางวัล: '+rwText(d.rw,m)+'</div></div>'+
@@ -71,8 +86,8 @@ function buyShop(id){
   if(id==='free'){S.gems+=60;S.stones+=5;S.prot+=1;toast('🎁 รับ 60💎 5💠 1🧿')}
   else if(id==='stones'){S.stones+=10;toast('💠 +10 หินตีบวก')}
   else if(id==='prot'){S.prot+=1;toast('🧿 +1 ผ้ากันแตก')}
-  else if(id==='chest'){var slot=SLOTS[Math.floor(Math.random()*5)],r=Math.max(3,dropR(zoneOf(S.best),2)),ni=genItem(r,slot);gainItem(ni);toast('📦 ได้ '+ni.nm)}
-  else if(id==='wchest'){var n=1+Math.floor(Math.random()*S.best),sw=genStageWeapon(n);gainItem(sw);track('stageW',1);toast('🌟 ได้ '+sw.nm)}
+  else if(id==='chest'){var slot=SLOTS[Math.floor(Math.random()*5)],r=Math.max(3,dropR(zoneOf(S.best),2)),ni=genItem(r,slot);showGearPull([{it:ni,note:gainItem(ni)}],'📦 หีบอุปกรณ์')}
+  else if(id==='wchest'){var n=1+Math.floor(Math.random()*S.best),sw=genStageWeapon(n);track('stageW',1);showGearPull([{it:sw,note:gainItem(sw)}],'🌟 หีบอาวุธเฉพาะด่าน')}
   else if(id==='tix'){S.tix+=3;toast('🎟️ +3 ตั๋ว')}
   else if(id==='exp'){var hs=HS();if(hs.lv<lvCap(hs)){hs.exp+=expNeed(hs.lv);levelCheck(S.active)}toast('🧪 เพิ่ม EXP แล้ว')}
   else if(id==='ptix'){showResultsX([petPullOne(true)],true);renderPets()}
@@ -138,14 +153,6 @@ function doPetPull(n){
   S.gold-=cost;track('ppulls',n);var out=[];
   for(var i=0;i<n;i++)out.push(petPullOne(n===10&&i===9&&!out.some(function(x){return x.r>=2})));
   showResultsX(out,true);renderPets();save();
-}
-function showResultsX(out,isPet){
-  var h='<h3>'+(isPet?'🐾 ผลสุ่มสัตว์เลี้ยง':'🎰 ผลกาชา')+'</h3><div class="gres'+(out.length===1?' one':'')+'">';
-  out.forEach(function(r,i){
-    var d=isPet?PETS[r.id]:HEROES[r.id],tag=r.isNew?'NEW!':(r.starUp?'★ ดาว '+r.star:(r.refund?'ซ้ำสูงสุด +'+r.refund+(isPet?'💠':'💎'):''));
-    h+='<div class="gc'+(r.r>=3?' big':'')+'" style="border-color:'+RCOL[r.r]+';color:'+RCOL[r.r]+';animation-delay:'+(i*0.12)+'s"><img src="'+(isPet?petPortrait(r.id):portrait(r.id))+'"><div class="gn">'+(isPet?d.e+' ':'')+d.n+'</div><div class="gt">['+RN[r.r]+']'+(isPet?'':' '+d.c)+'</div><div class="gt">'+tag+'</div></div>';
-  });
-  $('mbox').innerHTML=h+'</div><button class="btn" data-act="closem">ตกลง</button>';$('modal').classList.add('on');
 }
 function petPortrait(i,locked){
   var key='p'+i+(locked?'L':'U');if(portCache[key])return portCache[key];
@@ -254,16 +261,40 @@ function goStage(n){
   S.stage=n;S.farm=n<S.runMax?true:S.farm;
   G.hp=Math.min(G.hp,heroMax());startWalk();buildSkills();uiDirty=true;toast('🗺️ ไปด่าน '+n+(S.farm?' (โหมดฟาร์ม)':''));
 }
+// everything the stage-detail popup shows (js/stagepop.js); kept here so it can be tested
+var STAGE_KILL_T=8,BOSS_KILL_T=20; // seconds a "comfortable" kill should take
+function powerOf(dps,hp){return Math.round(Math.sqrt(Math.max(0,dps)*Math.max(0,hp))*10)}
+function heroDps(s){return s.atk*s.spd*(1+s.crit*(s.cd-1))}
+function heroPower(){var s=stats();return powerOf(heroDps(s),s.hp)}
+function stageInfo(n){
+  var z=zoneOf(n),boss=isBoss(n),el=ZONE_EL[z%7],ms=monStats(n),s=stats(),adj=ZONES[z%7].adj;
+  var kinds=boss?[KINDS[(z+3)%6]]:[KINDS[z%6],KINDS[(z+1)%6]];
+  var mons=kinds.map(function(k){return {kind:k,hue:KHUE[k]+z*37,name:(boss?'ราชา':'')+KNAME[k]+adj,boss:boss}});
+  var bossN=Math.ceil(n/10)*10,bk=KINDS[(z+3)%6];
+  // recommended: kill one monster in ~8s (boss ~20s) and survive the hits taken meanwhile
+  var T=boss?BOSS_KILL_T:STAGE_KILL_T,hitEvery=boss?1.3:1.5;
+  var recDps=ms.hp/T,recHp=ms.atk*Math.ceil(T/hitEvery);
+  var hel=HD().el,adv=elemMult(hel,el,0),inc=elemIn(el,hel);
+  var rec=powerOf(recDps,recHp),eff=powerOf(heroDps(s)*adv*(boss?1+(s.boss||0):1),s.hp/inc),ratio=eff/rec;
+  var firstBoss=boss&&n>S.bossGem;
+  return {n:n,zone:ZONES[z%7],el:el,boss:boss,mons:mons,bossN:bossN,bossName:'ราชา'+KNAME[bk]+adj,bossKind:bk,bossHue:KHUE[bk]+z*37,
+    hp:ms.hp,atk:ms.atk,gold:ms.gold*s.gm,exp:expPerKillAt(n,boss),
+    gems:boss?Math.round((8+(firstBoss?40+n:0))*(1+s.gem)):0,gemChance:boss?100:4,firstBoss:firstBoss,
+    gearChance:boss?100:Math.round(12*(1+s.drop)),weapon:stageWeaponInfo(n),weaponChance:boss?25:4,
+    adv:adv,rec:rec,power:heroPower(),effPower:eff,ratio:ratio,
+    verdict:ratio>=1.5?0:(ratio>=1?1:(ratio>=.6?2:3)),locked:n>S.runMax,current:n===S.stage};
+}
+function expPerKillAt(n,boss){return 2*Math.pow(1.15,n-1)*(boss?5:1)*(1+stats().exp)}
 function setHTML(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 var lastQKey='',lastGearKey='';
 function updExtra(){
   var r=$('stgRange');if(r){r.max=S.runMax;if(document.activeElement!==r)r.value=S.stage}
-  $('stgLbl').textContent='ด่าน '+S.stage+' / '+S.runMax;
+  $('stgLbl').textContent='🔍 ด่าน '+S.stage+' / '+S.runMax;
   var inf=stageWeaponInfo(S.stage),z=zoneOf(S.stage),ze=ELEMS[ZONE_EL[z%7]],adv=elemMult(HD().el,ZONE_EL[z%7],0);
   setHTML($('stgInfo'),'เขต: <b>'+ZONES[z%7].n+'</b> · ธาตุมอนหลัก: <b>'+ze.ic+' '+ze.n+'</b> · ตัวละครตอนนี้ '+(adv>1?'<span class="up2">▲ ได้เปรียบ</span>':(adv<1?'<span class="dn">▼ เสียเปรียบ</span>':'เท่ากัน'))+
     '<br>🌟 ดรอปเฉพาะด่านนี้: <b style="color:'+GCOL[inf.r]+'">'+inf.nm+'</b> — ✨'+STL[inf.sp.s]+' +'+fmtS(inf.sp.s,inf.sp.v)+' (โอกาสดรอป '+(isBoss(S.stage)?'25':'4')+'% ต่อมอน)');
   var q=claimableCount();$('tabQ').textContent='📜 เควสต์'+(q?' ('+q+')':'');
-  if(tab==='quests'&&S.dq){var key=JSON.stringify(S.dq)+JSON.stringify(S.ach)+JSON.stringify(S.st);if(key!==lastQKey){lastQKey=key;renderQuests()}}
+  if(tab==='quests'&&S.dq){var key=JSON.stringify(S.dq)+JSON.stringify(S.ach)+JSON.stringify(S.st)+JSON.stringify(S.shop&&S.shop.bought)+S.best;if(key!==lastQKey){lastQKey=key;renderQuests()}}
   if(tab==='gear'){var gk=S.inv.length+'|'+SO.map(function(sl){return S.eq[sl]?S.eq[sl].id+':'+S.eq[sl].enh:0}).join(',');if(gk!==lastGearKey){lastGearKey=gk;renderGear()}}
 }
 
@@ -319,11 +350,15 @@ function extraClick(a,t){
    case 'pullp10':doPetPull(10);return true;
    case 'claimq':claimDaily(+t.dataset.i);renderQuests();return true;
    case 'claima':claimAch(t.dataset.id);renderQuests();return true;
+   case 'claimall':claimAll();renderQuests();renderShop();save();return true;
    case 'shop':buyShop(t.dataset.id);return true;
    case 'dtier':S.dtier=+t.dataset.t;renderDungeon();return true;
    case 'dgo':startDungeon(+t.dataset.i);return true;
-   case 'stgd':goStage(S.stage+(+t.dataset.d));return true;
-   case 'stgmax':goStage(S.runMax);return true;
+   case 'stgd':openStagePop(S.stage+(+t.dataset.d));return true;
+   case 'stgmax':openStagePop(S.runMax);return true;
+   case 'stginfo':openStagePop(S.stage);return true;
+   case 'stgpd':openStagePop(stgPopN+(+t.dataset.d));return true;
+   case 'stggo':$('modal').classList.remove('on');goStage(stgPopN);return true;
    case 'enhopen':enhT=t.dataset.w==='eq'?{w:'eq',slot:t.dataset.slot}:{w:'bag',id:id};enhMsg='';enhModal();return true;
    case 'enhgo':doEnhance();return true;
    case 'prottog':S.protOn=!S.protOn;enhModal();return true;

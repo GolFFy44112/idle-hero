@@ -143,15 +143,15 @@ document.addEventListener('click',function(ev){
    case 'skup':{var h2=S.heroes[id],k=+t.dataset.k,c2=skCost(k,h2.sk[k]);if(S.gold>=c2&&h2.sk[k]<SKMAX){S.gold-=c2;h2.sk[k]++;renderHeroes();buildSkills();refreshUI()}break}
    case 'pull1':doPull(1);break;
    case 'pull10':doPull(10);break;
-   case 'closem':$('modal').classList.remove('on');break;
+   case 'closem':$('modal').classList.remove('on');if(smRun)smEnd(smRun);break;
    case 'equip':equipItem(id);break;
    case 'sell':{var ix=S.inv.findIndex(function(x){return x.id===id});if(ix>=0){S.gold+=sellVal(S.inv[ix]);S.inv.splice(ix,1);renderGear();refreshUI()}break}
    case 'enh':{var it=S.eq[t.dataset.slot],ec=it&&enhCost(it);if(it&&it.enh<ENHMAX&&S.gold>=ec){S.gold-=ec;it.enh++;markDirty();renderGear();refreshUI()}break}
    case 'forge1':case 'forge10':{
      var n=a==='forge1'?1:10,cost=a==='forge1'?forgeCost():Math.floor(forgeCost()*9.5);
      if(S.gold<cost)return;S.gold-=cost;
-     for(var q=0;q<n;q++){var slot=SLOTS[Math.floor(Math.random()*5)],it2=genItem(dropR(zoneOf(S.best),.6),slot);gainItem(it2,true)}track('forges',n);
-     renderGear();refreshUI();break}
+     var got=[];for(var q=0;q<n;q++){var slot=SLOTS[Math.floor(Math.random()*5)],it2=genItem(dropR(zoneOf(S.best),.6),slot);got.push({it:it2,note:gainItem(it2,true)})}track('forges',n);
+     renderGear();refreshUI();showGearPull(got);break}
    case 'autoeq':S.autoEquip=!S.autoEquip;renderGear();break;
    case 'sellall':{var tot=0,keep=[];S.inv.forEach(function(it){var cur=S.eq[it.slot];if(!cur||itemScore(it)<=itemScore(cur)){tot+=sellVal(it)}else keep.push(it)});S.gold+=tot;S.inv=keep;toast('💰 ขายแล้วได้ '+fmt(tot)+' ทอง');renderGear();refreshUI();break}
   }

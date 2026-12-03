@@ -85,6 +85,7 @@ function killMonster(){
   uiDirty=true;
 }
 function heroHurt(d){
+  if(G.god)return; // dev panel
   if(G.shield&&G.shield.v>0){var ab=Math.min(G.shield.v,d);G.shield.v-=ab;d-=ab;if(G.shield.v<=0)G.shield=null;addText(HX+20,GY-150,'🛡️','#9fc6ff',16)}
   if(d<=0)return;
   G.hp-=d;G.hurt=1;

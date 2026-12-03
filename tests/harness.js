@@ -41,6 +41,8 @@ function loadGame(opts) {
     $: fakeEl,
     // UI hooks called from game logic; real versions live in ui.js / draw.js
     uiDirty: false, buildSkills: noop, refreshUI: noop, renderAll: noop, refreshCd: noop,
+    // result screens live in summon.js (UI only)
+    showResults: noop, showResultsX: noop, showGearPull: noop,
   };
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
