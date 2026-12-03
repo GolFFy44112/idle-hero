@@ -74,13 +74,14 @@ function playSummon(cards,title,fill,jackTop){
   $('smSkip').addEventListener('click',function(){smFinish(run)});
   $('smPref').addEventListener('change',function(){S.skipAnim=this.checked});
   $('smMute').addEventListener('click',function(){S.mute=!S.mute;this.textContent=S.mute?'🔇':'🔊'});
-  if(S.skipAnim||reduce){smFinish(run);return}
+  // 'reduce motion' (common on phones) only shortens the spin; it used to skip it entirely
+  if(S.skipAnim){smFinish(run);return}
   // spin: every reel starts together; x1 runs ~5.5s, x10 reels stop one after another
   var reels=document.querySelectorAll('#smReels .rl'),last=0;
   [].forEach.call(reels,function(rl,i){
     var strip=rl.firstChild,tile=strip.children[0],tw=tile.offsetWidth+parseFloat(getComputedStyle(strip).columnGap||0);
     var jitter=(Math.random()-.5)*tw*.7,x=-(SM_WIN*tw+tile.offsetWidth/2)+rl.clientWidth/2+jitter;
-    var dur=one?5.5:2.4+i*.32;last=Math.max(last,dur);
+    var dur=(one?5.5:2.4+i*.32)*(reduce?.6:1);last=Math.max(last,dur);
     strip.style.transition='transform '+dur+'s cubic-bezier(.12,.72,.15,1)';
     requestAnimationFrame(function(){requestAnimationFrame(function(){strip.style.transform='translateX('+x+'px)'})});
     smAt(run,dur*1000,function(){smLand(run,rl,cards[i])});
