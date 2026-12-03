@@ -204,6 +204,8 @@ var EN={
  'พลังแนะนำ':'Recommended power','แนะนำ':'Recommended','พลังของคุณ':'Your power','ประเมิน':'Rating',
  'คิดจากดาเมจ/วิและ HP ของตัวละครในสนาม รวมผลธาตุแล้ว (ประมาณการ)':"Based on your active hero's DPS and HP, including elements (estimate)",
  'คิดจากดาเมจ':'Based on damage','วิและ':'/s and','ของตัวละครในสนาม รวมผลธาตุแล้ว':'of the active hero, including elements','ประมาณการ':'estimate',
+ 'เลือกด่าน':'Choose stage','ไปได้ไกลสุด ด่าน':'Furthest reached: stage','ตอนนี้อยู่ด่าน':'now on stage','ด่านไกลสุด':'Furthest stage','ด่านปัจจุบัน':'Current stage','อยู่ที่นี่':'You are here',
+ 'ดูรายละเอียดได้ แต่ย้ายด่านไม่ได้':'you can view details but not change stage','กลับไปรายการด่าน':'Back to stage list',
  'อยู่ในดันเจี้ยน':'In a dungeon','เริ่มด่านนี้ใหม่':'Restart this stage','ไปด่านนี้':'Go to this stage','ยกเลิก':'Cancel',
  // summon screen
  'ข้าม':'Skip','ขายอัตโนมัติ':'Auto-sold','เข้าคลัง':'To bag','คลังเต็ม':'Bag full','ขาย':'Sell','ดาว':'Stars','ซ้ำสูงสุด':'Maxed duplicate',

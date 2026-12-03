@@ -1,8 +1,8 @@
 'use strict';
 // ================= STAGE DETAIL POPUP =================
-// Picking a stage (±1/±10/max buttons, the slider, or tapping the stage label) opens this
-// instead of jumping straight there. Numbers come from stageInfo() in systems.js.
-var stgPopN=1,monCache={};
+// The battle tab has one "เลือกด่าน" button: it opens the stage list (zones → stages), and a
+// stage opens the detail popup with a confirm button. Numbers come from stageInfo() in systems.js.
+var stgPopN=1,stgFromList=false,monCache={};
 var VERDICT=[['ง่าย','#5df2a0'],['พอไหว','#ffd24d'],['ยาก','#ff9a3a'],['อันตราย','#ff6b8a']];
 var MONICON={slime:'🟢',bat:'🦇',goblin:'👺',skeleton:'💀',ghost:'👻',golem:'🗿'};
 function monThumb(kind,hue,boss){
@@ -24,8 +24,30 @@ function monCard(kind,hue,name,boss,note){
   var src=monThumb(kind,hue,boss);
   return '<div class="spmon'+(boss?' boss':'')+(note?' next':'')+'">'+(src?'<img src="'+src+'" alt="">':'<div class="smic">'+MONICON[kind]+'</div>')+'<div>'+(boss?'👑 ':'')+name+'</div>'+(note?'<small>'+note+'</small>':'')+'</div>';
 }
-function openStagePop(n){
-  n=clamp(Math.round(n),1,S.runMax);stgPopN=n;
+function zoneLabel(z){var c=Math.floor(z/7);return ZONES[z%7].n+(c?' '+['','II','III','IV','V','VI','VII','VIII','IX','X'][Math.min(c,9)]+(c>9?'+':''):'')}
+function openStageList(z){
+  var maxZ=zoneOf(S.runMax);if(z===undefined)z=zoneOf(S.stage);z=clamp(z,0,maxZ);
+  var zn=ZONES[z%7],ze=ELEMS[ZONE_EL[z%7]],inDg=G.mode==='dungeon';
+  var h='<div class="sl"><div class="slhead"><h3>🗺️ เลือกด่าน</h3><div class="info">ไปได้ไกลสุด ด่าน <b>'+S.runMax+'</b> · ตอนนี้อยู่ด่าน <b>'+S.stage+'</b></div>'+
+    '<div class="row" style="justify-content:center;margin-top:6px"><button class="btn sm blue" data-act="stgpick" data-n="'+S.runMax+'">⏩ ด่านไกลสุด</button><button class="btn sm" data-act="stgpick" data-n="'+S.stage+'">📍 ด่านปัจจุบัน</button></div></div>';
+  // zone chips (newest last), scrolls sideways when there are many
+  h+='<div class="slzones" id="slZones">';
+  for(var i=0;i<=maxZ;i++){var e=ELEMS[ZONE_EL[i%7]];h+='<button class="slz'+(i===z?' on':'')+'" data-act="stglist" data-z="'+i+'" style="--c:'+e.c+'"><b>'+e.ic+' '+zoneLabel(i)+'</b><small>'+(i*10+1)+'–'+(i*10+10)+'</small></button>'}
+  h+='</div>';
+  h+='<div class="slzone" style="background:linear-gradient(180deg,'+zn.sky[0]+','+zn.ground[1]+')"><b>เขต '+zoneLabel(z)+'</b> · ธาตุมอนหลัก <b style="color:'+ze.c+'">'+ze.ic+' '+ze.n+'</b></div>';
+  h+='<div class="slgrid">';
+  for(var n=z*10+1;n<=z*10+10;n++){
+    var lock=n>S.runMax,cur=n===S.stage,boss=isBoss(n),v=lock?null:VERDICT[stageInfo(n).verdict];
+    h+='<button class="slst'+(lock?' no lk':'')+(cur?' cur':'')+(boss?' boss':'')+'"'+(lock?'':' data-act="stgpick" data-n="'+n+'"')+(v?' style="--v:'+v[1]+'"':'')+'>'+
+      '<span class="sln">'+(boss?'👑':'')+n+'</span><small>'+(lock?'🔒':(cur?'📍 อยู่ที่นี่':v[0]))+'</small></button>';
+  }
+  h+='</div>'+(inDg?'<div class="info" style="text-align:center">กำลังอยู่ในดันเจี้ยน — ดูรายละเอียดได้ แต่ย้ายด่านไม่ได้</div>':'')+
+    '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn blue" data-act="closem">ปิด</button></div></div>';
+  $('mbox').innerHTML=h;$('modal').classList.add('on');
+  var on=document.querySelector('#slZones .slz.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'});
+}
+function openStagePop(n,fromList){
+  n=clamp(Math.round(n),1,S.runMax);stgPopN=n;if(fromList!==undefined)stgFromList=!!fromList;
   var I=stageInfo(n),ze=ELEMS[I.el],zn=I.zone,v=VERDICT[I.verdict],inDg=G.mode==='dungeon';
   var h='<div class="sp"><div class="sphead" style="background:linear-gradient(180deg,'+zn.sky[0]+','+zn.ground[1]+')">'+
     '<div class="spnav"><button class="btn sm" data-act="stgpd" data-d="-10">-10</button><button class="btn sm" data-act="stgpd" data-d="-1">◀</button>'+
@@ -49,6 +71,6 @@ function openStagePop(n){
     '<div class="bar sppbar"><i style="width:'+pc+'%;background:'+v[1]+'"></i></div><div class="info">คิดจากดาเมจ/วิและ HP ของตัวละครในสนาม รวมผลธาตุแล้ว (ประมาณการ)</div></div>';
   h+='<div class="row" style="justify-content:center;margin-top:10px">'+
     (inDg?'<button class="btn no">อยู่ในดันเจี้ยน</button>':'<button class="btn" data-act="stggo">⚔️ '+(I.current?'เริ่มด่านนี้ใหม่':'ไปด่านนี้')+(n<S.runMax?' (ฟาร์ม)':'')+'</button>')+
-    '<button class="btn blue" data-act="closem">ยกเลิก</button></div></div>';
+    (stgFromList?'<button class="btn blue" data-act="stglist" data-z="'+zoneOf(n)+'">◀ กลับไปรายการด่าน</button>':'<button class="btn blue" data-act="closem">ยกเลิก</button>')+'</div></div>';
   $('mbox').innerHTML=h;$('modal').classList.add('on');
 }
