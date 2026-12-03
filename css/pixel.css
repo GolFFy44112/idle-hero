@@ -66,10 +66,12 @@ h1,h2,h3,h4,.btn,.tab,.chip,.mode,.tog{letter-spacing:.02em}
 }
 .btn.blue{--b:#4fb8ff;--bt:#a6e2ff;--bd:#1f6fc7;background:var(--b);color:#02213a}
 .btn:not(:disabled):not(.no):hover{filter:brightness(1.08)}
-.btn:not(:disabled):not(.no):active,.skill:active,.tab:active,.mode:active,.tog:active,.sm2 button:active,.smskip:active{
+.btn:not(:disabled):not(.no):active,.skill:active,.tab:active,.mode:active,.tog:active,.sm2 button:active{
   top:var(--p);box-shadow:inset var(--p) var(--p) 0 var(--lo)}
 .btn:disabled,.btn.no{filter:grayscale(1) brightness(.8);opacity:.6}
-.skill,.tog,.mode,.tab,.sm2 button,.smskip,.smmute,.devfab{position:relative;top:0}
+.skill,.tog,.mode,.tab,.sm2 button{position:relative;top:0}
+/* these sit absolutely (summon header) or fixed (dev button): press with transform, not top */
+.smskip:active,.smmute:active,.devfab:active{transform:translateY(var(--p))}
 
 .skill{background:var(--card2);border-color:var(--edge);
   box-shadow:inset var(--p) var(--p) 0 var(--hi),inset calc(var(--p)*-1) calc(var(--p)*-1) 0 var(--lo),0 var(--p) 0 var(--edge)}
