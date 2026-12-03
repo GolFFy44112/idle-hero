@@ -19,6 +19,9 @@ function spark(x,y,color,n,sp){for(var i=0;i<n;i++){var a=Math.random()*6.28,v=(
 function coins(x,y,n){for(var i=0;i<n;i++)parts.push({t:'coin',x:x,y:y,vx:(Math.random()-.3)*160,vy:-160-Math.random()*140,life:0,max:.9,size:5})}
 function sched(d,fn){G.q.push({t:d,fn:fn})}
 function fxAdd(o){o.t=0;G.fx.push(o)}
+// pixel skill effects live in js/skillfx.js (not loaded in tests); fall back to the plain fx list
+function fxCall(n,a,b,c,d,e,f,g){if(typeof SKFX!=='undefined')return SKFX[n](a,b,c,d,e,f,g)}
+function skfx(o){if(typeof SKFX!=='undefined')SKFX.add(o);else fxAdd(o)}
 function mAlive(m){return G.m===m&&G.state==='fight'&&m.hp>0}
 
 // ---- damage ----
@@ -88,7 +91,7 @@ function heroHurt(d){
   if(G.god)return; // dev panel
   if(G.shield&&G.shield.v>0){var ab=Math.min(G.shield.v,d);G.shield.v-=ab;d-=ab;if(G.shield.v<=0)G.shield=null;addText(HX+20,GY-150,'🛡️','#9fc6ff',16)}
   if(d<=0)return;
-  G.hp-=d;G.hurt=1;
+  G.hp-=d;G.hurt=1;fxCall('hurt');
   addText(HX,GY-168,'-'+fmt(d),'#ff6b8a',20);
   spark(HX+8,GY-60,'#ff6b8a',6,150);G.shake=Math.max(G.shake,3);
   if(G.hp<=0){G.hp=0;G.state='hdead';G.stT=0;G.q=[];toast('💀 พ่ายแพ้… กำลังถอยกลับ');if(G.mode==='dungeon')dungeonEnd(false,true)}
@@ -111,11 +114,12 @@ function castSkill(i){
   G.cds[i]=sd.cd;track('casts',1);G.hAnim=0;G.hDur=.34;G.hHit=true;
   G.banner=sd.n;G.bannerT=1.1;G.bannerCol=sd.col;
   if(i===2){G.flash=.35;G.shake=Math.max(G.shake,6)}
+  fxCall('cast',i,sd,hd,e,off);
   // self effects
   if(e.hl){var h=heroMax()*e.hl*pw;G.hp=Math.min(heroMax(),G.hp+h);addText(HX,GY-168,'+'+fmt(h),'#5df2a0',22);for(var k=0;k<14;k++)parts.push({t:'plus',x:HX+(Math.random()*60-30),y:GY-10,vx:0,vy:-60-Math.random()*60,life:0,max:.9,size:10+Math.random()*6})}
   if(e.sh){G.shield={v:heroMax()*e.sh*pw,t:e.sht||6}}
   if(e.b){G.buffs[e.b]={v:e.bv*pw,t:e.bt||8};markDirty()}
-  if(!off||sd.fx==='aura'){fxAdd({k:'aura',col:sd.col,max:.9})}
+  if(!off||sd.fx==='aura'){skfx({k:'aura',col:sd.col,max:.9})}
   if(e.gd&&m&&G.state==='fight'){var gg=m.gold*s.gm*e.gd*pw;S.gold+=gg;G.gainWin+=gg;addText(m.x,GY-150,'+'+fmt(gg)+' 🪙','#ffd24d',20)}
   if(!off)return true;
   // offensive
@@ -124,14 +128,14 @@ function castSkill(i){
   var perHit=s.atk*e.d*0+0;
   var dmgMul=(e.d||0)*pw*s.skill;
   var hx=HX+60,hy=GY-70;
-  if(fx==='beam')fxAdd({k:'beam',x:hx,y:hy,col:sd.col,max:.55,m:mm});
+  if(fx==='beam')skfx({k:'beam',x:hx,y:hy,col:sd.col,max:.55,m:mm,zig:i===2||hd.el===4,el:hd.el});
   for(var k2=0;k2<hits;k2++){(function(k){
     var delay,tx=mm.x,ty=GY-50*mm.sc;
-    if(fx==='proj'){delay=.28+.1+k*.07;sched(delay-.28,function(){fxAdd({k:'proj',x:hx,y:hy,x2:mm.x-10,y2:GY-55,max:.28,col:sd.col})})}
-    else if(fx==='slash'){delay=.12+k*(.32/hits);sched(delay,function(){fxAdd({k:'slash',x:mm.x-6,y:GY-55,col:sd.col,max:.25,ang:(k%2?-1:1)*(.6+Math.random()*.5)})})}
-    else if(fx==='burst'){delay=.22+k*(.1);sched(delay-.05,function(){fxAdd({k:'ring',x:mm.x,y:GY-45*mm.sc,col:sd.col,max:.45,r:70+k*10})})}
+    if(fx==='proj'){delay=.28+.1+k*.07;sched(delay-.28,function(){skfx({k:'proj',x:hx,y:hy,x2:mm.x-10,y2:GY-55,max:.28,col:sd.col,el:hd.el,ult:i===2})})}
+    else if(fx==='slash'){delay=.12+k*(.32/hits);sched(delay,function(){skfx({k:'slash',x:mm.x-6,y:GY-55,col:sd.col,max:.25,r:i===2?60:48,w:i===2?18:14,ang:(k%2?-1:1)*(.6+Math.random()*.5)})})}
+    else if(fx==='burst'){delay=.22+k*(.1);sched(delay-.05,function(){skfx({k:'ring',x:mm.x,y:GY-45*mm.sc,col:sd.col,max:.45,r:70+k*10})})}
     else if(fx==='beam'){delay=.15+k*(.4/hits)}
-    else {delay=.38+k*(.9/hits);var rx=mm.x+(Math.random()-.5)*80;sched(delay-.28,function(){fxAdd({k:'drop',x:rx,y:GY-5,max:.28,col:sd.col})})}
+    else {delay=.38+k*(.9/hits);var rx=mm.x+(Math.random()-.5)*80;sched(delay-.28,function(){skfx({k:'drop',x:rx,y:GY-5,max:.28,col:sd.col,el:hd.el})})}
     sched(delay,function(){
       if(!mAlive(mm))return;
       if(k===0){
@@ -142,6 +146,7 @@ function castSkill(i){
         var dd=dealDamage(stats().atk*dmgMul,'skill',{ex:e.ex});
         if(e.dr&&dd>0){var hh=dd*e.dr;G.hp=Math.min(heroMax(),G.hp+hh);if(k===hits-1)addText(HX,GY-168,'+'+fmt(hh),'#5df2a0',18)}
         if(fx==='burst')spark(mm.x,GY-50,sd.col,10,260);
+        if(dd>0)fxCall('impact',mm,sd.col,hd.el,k,hits,i===2,sd.fx);
       }
     });
   })(k2)}
@@ -191,7 +196,8 @@ function update(dt){
     if(G.hAnim>=0){
       G.hAnim+=dt;var p=G.hAnim/G.hDur;
       if(p>=.5&&!G.hHit){G.hHit=true;
-        if(style==='shoot'||style==='cast'){fxAdd({k:'proj',x:HX+52,y:GY-72,x2:G.m.x-10,y2:GY-55,max:.16,col:hd.wp.c,small:true,arrow:hd.wp.k==='bow'})}
+        if(typeof SKFX!=='undefined')SKFX.basic(style,hd,G.m);
+        else if(style==='shoot'||style==='cast'){fxAdd({k:'proj',x:HX+52,y:GY-72,x2:G.m.x-10,y2:GY-55,max:.16,col:hd.wp.c,small:true,arrow:hd.wp.k==='bow'})}
         var bd=dealDamage(s.atk,'basic');if(bd>0&&s.ls>0&&G.state==='fight')G.hp=Math.min(mx,G.hp+bd*s.ls)}
       if(p>=1)G.hAnim=-1;
     }
