@@ -1,0 +1,9 @@
+{
+  "name": "idle-hero",
+  "private": true,
+  "description": "อัศวินตีมอน – Thai idle RPG (static site, no build step)",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "python3 -m http.server 8000"
+  }
+}
