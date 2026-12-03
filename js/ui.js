@@ -39,14 +39,14 @@ function sigCost(lv){return Math.floor(200*Math.pow(1.45,lv)*scl())}
 var SKMAX=10,SIGMAX=20;
 
 function rosterHTML(){
-  var h='<div class="card"><h2>🧑‍🤝‍🧑 ตัวละคร ('+Object.keys(S.heroes).length+'/30) · แตะเพื่อดูรายละเอียด</h2><div class="grid">';
+  var h='<div class="card"><h2>🧑‍🤝‍🧑 ตัวละคร ('+Object.keys(S.heroes).length+'/30) · แตะเพื่อดูรายละเอียดและอัปเกรด</h2><div class="grid">';
   HEROES.forEach(function(hd,i){
     var own=S.heroes[i],cls='hc r'+hd.r+(own?'':' lk')+(S.sel===i?' sel':'')+(S.active===i?' act':'');
     h+='<div class="'+cls+'" data-act="selhero" data-id="'+i+'"><img src="'+portrait(i,!own)+'"><span class="rb" style="color:'+RCOL[hd.r]+'">'+RN[hd.r]+'</span><div class="hn">'+(own?ELEMS[hd.el].ic+hd.n:'???')+'</div><div class="hs">'+(own?stars(own.star):'🔒')+'</div></div>';
   });
   return h+'</div></div>';
 }
-function detailHTML(){
+function detailHTML(extra){
   var i=S.sel,hd=HEROES[i],hs=S.heroes[i],R=ROLE[hd.role];
   if(!hs){return '<div class="card"><div class="detail"><img src="'+portrait(i,true)+'"><div><b style="font-size:16px">??? <span style="color:'+RCOL[hd.r]+'">['+RN[hd.r]+']</span></b><div class="info">ยังไม่ได้ตัวละครนี้ — ลองสุ่มกาชา!<br>อาชีพ: <b>'+hd.c+'</b></div></div></div></div>'}
   var cap=lvCap(hs),need=expNeed(hs.lv),pc=hs.lv>=cap?100:Math.min(100,hs.exp/need*100);
@@ -68,9 +68,20 @@ function detailHTML(){
     h+='<div class="skr'+(lock?' lk':'')+'"><div class="ic">'+sd.ic+'</div><div class="mid"><div class="nm">'+(k===2?'⭐ ':'')+sd.n+'<i>Lv.'+lv+'/'+SKMAX+' · คูลดาวน์ '+sd.cd+' วิ</i></div><div class="ds">'+(lock?'🔒 ปลดล็อกที่เลเวลตัวละคร '+UNLOCK[k]+' · ':'')+skillDesc(sd,lv)+'</div></div>'+
       (lv>=SKMAX?'<button class="btn sm no">MAX</button>':'<button class="btn sm" data-act="skup" data-id="'+i+'" data-k="'+k+'" data-cost="'+c+'" data-cur="gold">'+fmt(c)+' 🪙</button>')+'</div>';
   });
-  return h+'</div>';
+  return h+(extra||'')+'</div>';
 }
-function renderHeroes(){$('p-heroes').innerHTML=rosterHTML()+detailHTML()}
+function renderHeroes(){$('p-heroes').innerHTML=rosterHTML();if($('heroPop')&&$('modal').classList.contains('on'))heroPop()}
+// hero detail opens as a popup instead of sitting below the roster
+function eqSummaryHTML(){
+  var h='<div class="skr" style="margin-top:10px"><div class="ic">🎒</div><div class="mid"><div class="nm">อุปกรณ์ที่สวมอยู่ (ใช้ร่วมกันทั้งทีม)</div><div class="ds eqmini">';
+  SO.forEach(function(sl){var it=S.eq[sl];h+='<span title="'+SLOTN[sl]+'" style="border-color:'+(it?GCOL[it.r]:'var(--line)')+'">'+SLOTI[sl]+(it?'<b style="color:'+GCOL[it.r]+'">'+(it.enh?'+'+it.enh:'')+'</b>':'<i>ว่าง</i>')+'</span>'});
+  return h+'</div></div><button class="btn sm blue" data-act="gotogear">จัดการ</button></div>';
+}
+function heroPop(){
+  var h='<div id="heroPop" class="heropop">'+detailHTML(S.heroes[S.sel]?eqSummaryHTML():'')+'</div>';
+  h+='<div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm" data-act="herostep" data-d="-1">◀</button><button class="btn blue" data-act="closem">ปิด</button><button class="btn sm" data-act="herostep" data-d="1">▶</button></div>';
+  $('mbox').innerHTML=h;$('modal').classList.add('on');
+}
 function renderGacha(){
   var h='<div class="banner"><h3>🎰 อัญเชิญวีรบุรุษ</h3><p>สุ่มตัวละครจาก 30 อาชีพ · เจอซ้ำ = เพิ่มดาว (สูงสุด 5★)</p></div>';
   h+='<div class="rates">';for(var i=4;i>=0;i--)h+='<span style="color:'+RCOL[i]+';border-color:'+RCOL[i]+'">'+RN[i]+' '+RW[i]+'%</span>';
@@ -137,7 +148,9 @@ document.addEventListener('click',function(ev){
    case 'cast':castSkill(+t.dataset.i);break;
    case 'auto':S.auto=!S.auto;buildSkills();break;
    case 'farm':S.farm=!S.farm;buildSkills();break;
-   case 'selhero':S.sel=id;renderHeroes();break;
+   case 'selhero':S.sel=id;renderHeroes();heroPop();break;
+   case 'herostep':S.sel=(S.sel+(+t.dataset.d)+HEROES.length)%HEROES.length;renderHeroes();heroPop();break;
+   case 'gotogear':$('modal').classList.remove('on');setTab('gear');break;
    case 'setact':if(S.heroes[id])setActive(id);break;
    case 'sigup':{var hs=S.heroes[id],c=sigCost(hs.sig);if(S.gold>=c&&hs.sig<SIGMAX){S.gold-=c;hs.sig++;markDirty();renderHeroes();refreshUI()}break}
    case 'skup':{var h2=S.heroes[id],k=+t.dataset.k,c2=skCost(k,h2.sk[k]);if(S.gold>=c2&&h2.sk[k]<SKMAX){S.gold-=c2;h2.sk[k]++;renderHeroes();buildSkills();refreshUI()}break}
