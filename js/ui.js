@@ -164,7 +164,7 @@ function armed(btn,label,action){
   btn.addEventListener('click',function(){
     if(btn.classList.contains('no'))return;
     if(btn.dataset.armed){clearTimeout(t);delete btn.dataset.armed;btn.textContent=orig;action();return}
-    btn.dataset.armed='1';btn.textContent=label;t=setTimeout(function(){delete btn.dataset.armed;btn.textContent=orig},3500);
+    orig=btn.textContent;btn.dataset.armed='1';btn.textContent=label;t=setTimeout(function(){delete btn.dataset.armed;btn.textContent=orig},3500);
   });
 }
 armed($('prestBtn'),'กดอีกครั้งเพื่อยืนยัน',function(){
