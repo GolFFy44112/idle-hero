@@ -261,11 +261,35 @@ function goStage(n){
   S.stage=n;S.farm=n<S.runMax?true:S.farm;
   G.hp=Math.min(G.hp,heroMax());startWalk();buildSkills();uiDirty=true;toast('🗺️ ไปด่าน '+n+(S.farm?' (โหมดฟาร์ม)':''));
 }
+// everything the stage-detail popup shows (js/stagepop.js); kept here so it can be tested
+var STAGE_KILL_T=8,BOSS_KILL_T=20; // seconds a "comfortable" kill should take
+function powerOf(dps,hp){return Math.round(Math.sqrt(Math.max(0,dps)*Math.max(0,hp))*10)}
+function heroDps(s){return s.atk*s.spd*(1+s.crit*(s.cd-1))}
+function heroPower(){var s=stats();return powerOf(heroDps(s),s.hp)}
+function stageInfo(n){
+  var z=zoneOf(n),boss=isBoss(n),el=ZONE_EL[z%7],ms=monStats(n),s=stats(),adj=ZONES[z%7].adj;
+  var kinds=boss?[KINDS[(z+3)%6]]:[KINDS[z%6],KINDS[(z+1)%6]];
+  var mons=kinds.map(function(k){return {kind:k,hue:KHUE[k]+z*37,name:(boss?'ราชา':'')+KNAME[k]+adj,boss:boss}});
+  var bossN=Math.ceil(n/10)*10,bk=KINDS[(z+3)%6];
+  // recommended: kill one monster in ~8s (boss ~20s) and survive the hits taken meanwhile
+  var T=boss?BOSS_KILL_T:STAGE_KILL_T,hitEvery=boss?1.3:1.5;
+  var recDps=ms.hp/T,recHp=ms.atk*Math.ceil(T/hitEvery);
+  var hel=HD().el,adv=elemMult(hel,el,0),inc=elemIn(el,hel);
+  var rec=powerOf(recDps,recHp),eff=powerOf(heroDps(s)*adv*(boss?1+(s.boss||0):1),s.hp/inc),ratio=eff/rec;
+  var firstBoss=boss&&n>S.bossGem;
+  return {n:n,zone:ZONES[z%7],el:el,boss:boss,mons:mons,bossN:bossN,bossName:'ราชา'+KNAME[bk]+adj,bossKind:bk,bossHue:KHUE[bk]+z*37,
+    hp:ms.hp,atk:ms.atk,gold:ms.gold*s.gm,exp:expPerKillAt(n,boss),
+    gems:boss?Math.round((8+(firstBoss?40+n:0))*(1+s.gem)):0,gemChance:boss?100:4,firstBoss:firstBoss,
+    gearChance:boss?100:Math.round(12*(1+s.drop)),weapon:stageWeaponInfo(n),weaponChance:boss?25:4,
+    adv:adv,rec:rec,power:heroPower(),effPower:eff,ratio:ratio,
+    verdict:ratio>=1.5?0:(ratio>=1?1:(ratio>=.6?2:3)),locked:n>S.runMax,current:n===S.stage};
+}
+function expPerKillAt(n,boss){return 2*Math.pow(1.15,n-1)*(boss?5:1)*(1+stats().exp)}
 function setHTML(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 var lastQKey='',lastGearKey='';
 function updExtra(){
   var r=$('stgRange');if(r){r.max=S.runMax;if(document.activeElement!==r)r.value=S.stage}
-  $('stgLbl').textContent='ด่าน '+S.stage+' / '+S.runMax;
+  $('stgLbl').textContent='🔍 ด่าน '+S.stage+' / '+S.runMax;
   var inf=stageWeaponInfo(S.stage),z=zoneOf(S.stage),ze=ELEMS[ZONE_EL[z%7]],adv=elemMult(HD().el,ZONE_EL[z%7],0);
   setHTML($('stgInfo'),'เขต: <b>'+ZONES[z%7].n+'</b> · ธาตุมอนหลัก: <b>'+ze.ic+' '+ze.n+'</b> · ตัวละครตอนนี้ '+(adv>1?'<span class="up2">▲ ได้เปรียบ</span>':(adv<1?'<span class="dn">▼ เสียเปรียบ</span>':'เท่ากัน'))+
     '<br>🌟 ดรอปเฉพาะด่านนี้: <b style="color:'+GCOL[inf.r]+'">'+inf.nm+'</b> — ✨'+STL[inf.sp.s]+' +'+fmtS(inf.sp.s,inf.sp.v)+' (โอกาสดรอป '+(isBoss(S.stage)?'25':'4')+'% ต่อมอน)');
@@ -330,8 +354,11 @@ function extraClick(a,t){
    case 'shop':buyShop(t.dataset.id);return true;
    case 'dtier':S.dtier=+t.dataset.t;renderDungeon();return true;
    case 'dgo':startDungeon(+t.dataset.i);return true;
-   case 'stgd':goStage(S.stage+(+t.dataset.d));return true;
-   case 'stgmax':goStage(S.runMax);return true;
+   case 'stgd':openStagePop(S.stage+(+t.dataset.d));return true;
+   case 'stgmax':openStagePop(S.runMax);return true;
+   case 'stginfo':openStagePop(S.stage);return true;
+   case 'stgpd':openStagePop(stgPopN+(+t.dataset.d));return true;
+   case 'stggo':$('modal').classList.remove('on');goStage(stgPopN);return true;
    case 'enhopen':enhT=t.dataset.w==='eq'?{w:'eq',slot:t.dataset.slot}:{w:'bag',id:id};enhMsg='';enhModal();return true;
    case 'enhgo':doEnhance();return true;
    case 'prottog':S.protOn=!S.protOn;enhModal();return true;
