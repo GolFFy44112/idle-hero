@@ -258,7 +258,7 @@ var EN={
  // heroes tab, skills text
  'เท่า':'x','ถ้ามอน':'if enemy','เผาต่อเนื่อง':'Burn','ใน':'over','ปล้นทอง':'Plunder gold','ดาเมจ':'Damage',
  'ฟื้น HP':'Heal HP','ฟื้น':'Heal',
- 'แตะเพื่อดูรายละเอียด':'tap for details','ยังไม่ได้ตัวละครนี้':"You don't have this hero yet",'ลองสุ่มกาชา':'try the gacha','อาชีพ':'Class',
+ 'แตะเพื่อดูรายละเอียดและอัปเกรด':'tap for details and upgrades','ใช้ร่วมกันทั้งทีม':'shared by the whole team','จัดการ':'Manage','แตะเพื่อดูรายละเอียด':'tap for details','ยังไม่ได้ตัวละครนี้':"You don't have this hero yet",'ลองสุ่มกาชา':'try the gacha','อาชีพ':'Class',
  'เต็ม':'Max','เพิ่มดาวเพื่อขยาย':'add stars to raise the cap','พลังพื้นฐาน':'Base power','อยู่ในสนามแล้ว':'On the field','ส่งลงสนาม':'Send to field',
  'เลเวลปลดบัฟพิเศษ':'levels unlocks a bonus','เรืองแสงมากขึ้นตามเลเวล':'glows brighter with level','คูลดาวน์':'Cooldown','ปลดล็อกที่เลเวลตัวละคร':'Unlocks at hero level',
  'อัญเชิญวีรบุรุษ':'Summon Heroes','สุ่มตัวละครจาก':'Summon from','ครั้งการันตี':'pulls guarantee','สุ่มทั้งหมด':'Total pulls',
