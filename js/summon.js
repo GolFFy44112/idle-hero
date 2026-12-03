@@ -6,6 +6,24 @@
 // "ข้าม" (or Esc) jumps straight to the results; S.skipAnim skips it every time.
 // Every random pull goes through here: hero/pet gacha, gear forge, shop chests.
 var smRun=null;
+// ---- sound (Web Audio, synthesised, no files). S.mute turns it off ----
+var smAC=null,smLastTick=0;
+function smAudio(){
+  if(S.mute)return null;
+  try{if(!smAC){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;smAC=new AC()}if(smAC.state==='suspended')smAC.resume()}catch(e){return null}
+  return smAC;
+}
+function smTone(f,dur,type,vol,when,slide){
+  var ac=smAudio();if(!ac)return;var t=ac.currentTime+(when||0),o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'square';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.02);
+}
+function smTick(){var n=performance.now();if(n-smLastTick<28)return;smLastTick=n;smTone(1900+Math.random()*250,.035,'square',.05)}
+function smLandSound(fx){
+  if(fx===2){[523,659,784,1047,1319].forEach(function(f,i){smTone(f,.5,'triangle',.13,i*.07)});smTone(140,.5,'sine',.3,0,60)}
+  else if(fx===1){smTone(660,.22,'triangle',.12);smTone(990,.3,'triangle',.1,.08)}
+  else smTone(220,.12,'triangle',.12,0,150);
+}
 // fx level drives how loud a result is: 0 normal, 1 shiny, 2 jackpot
 function smHero(r){return {img:portrait(r.id),name:HEROES[r.id].n,sub:'['+RN[r.r]+'] '+HEROES[r.id].c,tag:smTag(r,'💎'),col:RCOL[r.r],fx:r.r>=3?2:(r.r===2?1:0),lv:r.r}}
 function smPet(r){var d=PETS[r.id];return {img:petPortrait(r.id),name:d.e+' '+d.n,sub:'['+RN[r.r]+']',tag:smTag(r,'💠'),col:RCOL[r.r],fx:r.r>=3?2:(r.r===2?1:0),lv:r.r}}
@@ -47,7 +65,7 @@ function playSummon(cards,title,fill,jackTop){
   var run={cards:cards,timers:[],done:false};smRun=run;
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var one=cards.length===1;
-  var h='<div class="smwrap"><button class="smskip" id="smSkip">ข้าม ⏭</button><h3>'+title+'</h3>'+
+  var h='<div class="smwrap"><button class="smskip" id="smSkip">ข้าม ⏭</button><button class="smmute" id="smMute" title="เปิด/ปิดเสียง">'+(S.mute?'🔇':'🔊')+'</button><h3>'+title+'</h3>'+
     '<div class="reels'+(one?' one':'')+'" id="smReels">'+cards.map(function(c,i){return '<div class="rl" data-i="'+i+'"><div class="rl-strip">'+smStrip(c,fill,jackTop)+'</div></div>'}).join('')+'</div>'+
     '<div class="gres smcards'+(one?' one':'')+'" id="smCards">'+cards.map(smCardHTML).join('')+'</div>'+
     '<div class="smfoot" id="smFoot"><button class="btn" data-act="closem">ตกลง</button>'+
@@ -55,6 +73,7 @@ function playSummon(cards,title,fill,jackTop){
   $('mbox').innerHTML=h;$('modal').classList.add('on');
   $('smSkip').addEventListener('click',function(){smFinish(run)});
   $('smPref').addEventListener('change',function(){S.skipAnim=this.checked});
+  $('smMute').addEventListener('click',function(){S.mute=!S.mute;this.textContent=S.mute?'🔇':'🔊'});
   if(S.skipAnim||reduce){smFinish(run);return}
   // spin: every reel starts together; x1 runs ~5.5s, x10 reels stop one after another
   var reels=document.querySelectorAll('#smReels .rl'),last=0;
@@ -67,9 +86,24 @@ function playSummon(cards,title,fill,jackTop){
     smAt(run,dur*1000,function(){smLand(run,rl,cards[i])});
   });
   smAt(run,last*1000+(one?1100:800),function(){smFinish(run)});
+  smAudio();smTickLoop(run,reels);
+}
+// tick whenever a tile crosses the marker on any reel that is still spinning
+function smTickLoop(run,reels){
+  var lastIdx=[];
+  (function loop(){
+    if(run.done||smRun!==run)return;
+    [].forEach.call(reels,function(rl,i){
+      if(rl.classList.contains('done'))return;
+      var strip=rl.firstChild,tw=strip.children[0].offsetWidth+4,m=new DOMMatrixReadOnly(getComputedStyle(strip).transform),
+        idx=Math.floor((-m.m41+rl.clientWidth/2)/tw);
+      if(lastIdx[i]!==undefined&&idx!==lastIdx[i])smTick();lastIdx[i]=idx;
+    });
+    requestAnimationFrame(loop);
+  })();
 }
 function smLand(run,rl,c){
-  rl.classList.add('done','fx'+c.fx);
+  rl.classList.add('done','fx'+c.fx);smLandSound(c.fx);
   if(c.fx===2)smFlash(c.col);
 }
 function smAt(run,ms,fn){run.timers.push(setTimeout(function(){if(smRun===run&&!run.done)fn()},ms))}
