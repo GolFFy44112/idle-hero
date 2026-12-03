@@ -17,10 +17,11 @@ function dailyCheck(silent){
 function rwText(rw,m){
   var p=[];if(rw.gems)p.push(Math.round(rw.gems*m)+'💎');if(rw.stones)p.push(Math.round(rw.stones*m)+'💠');if(rw.prot)p.push(rw.prot+'🧿');if(rw.gold)p.push(fmt(Math.floor(150*scl()*rw.gold*m))+'🪙');return p.join(' ');
 }
-function giveRw(rw,m){
-  if(rw.gems)S.gems+=Math.round(rw.gems*m);if(rw.stones)S.stones+=Math.round(rw.stones*m);if(rw.prot)S.prot+=rw.prot;if(rw.gold)S.gold+=Math.floor(150*scl()*rw.gold*m);
-  toast('🎁 รับรางวัล '+rwText(rw,m));uiDirty=true;
-}
+function rwAmt(rw,m){return {gems:rw.gems?Math.round(rw.gems*m):0,stones:rw.stones?Math.round(rw.stones*m):0,prot:rw.prot||0,gold:rw.gold?Math.floor(150*scl()*rw.gold*m):0}}
+function addAmt(tot,a){tot.gems+=a.gems;tot.stones+=a.stones;tot.prot+=a.prot;tot.gold+=a.gold;return tot}
+function payAmt(a){S.gems+=a.gems;S.stones+=a.stones;S.prot+=a.prot;S.gold+=a.gold;uiDirty=true}
+function amtText(a){var p=[];if(a.gems)p.push(a.gems+'💎');if(a.stones)p.push(a.stones+'💠');if(a.prot)p.push(a.prot+'🧿');if(a.gold)p.push(fmt(a.gold)+'🪙');return p.join(' ')}
+function giveRw(rw,m){var a=rwAmt(rw,m);payAmt(a);toast('🎁 รับรางวัล '+amtText(a))}
 function claimDaily(i){var q=S.dq.list[i];if(q.claimed||(S.dq.prog[q.id]||0)<q.n)return;q.claimed=true;giveRw(DQP[q.qi].rw,1+q.tier*.6)}
 function achClaimable(a){var v=a.val(),c=S.ach[a.id]||0,n=0;for(var i=c;i<a.th.length;i++){if(v>=a.th[i])n++;else break}return n}
 function claimAch(id){
@@ -28,13 +29,27 @@ function claimAch(id){
   if(!a||c>=a.th.length||a.val()<a.th[c])return;
   S.ach[id]=c+1;giveRw({gems:a.rw[c],stones:Math.floor(a.rw[c]/10)},1);
 }
+// one button for everything that is ready: daily quests, every reachable achievement tier, and the shop's free daily gift
+function freeGiftReady(){return !!(S.shop&&!(S.shop.bought.free>0))}
+function claimAllCount(){return claimableCount()+(freeGiftReady()?1:0)}
+function claimAll(){
+  var tot={gems:0,stones:0,prot:0,gold:0},n=0;
+  if(S.dq)S.dq.list.forEach(function(q){if(q.claimed||(S.dq.prog[q.id]||0)<q.n)return;q.claimed=true;addAmt(tot,rwAmt(DQP[q.qi].rw,1+q.tier*.6));n++});
+  ACH.forEach(function(a){var v=a.val(),c=S.ach[a.id]||0;while(c<a.th.length&&v>=a.th[c]){addAmt(tot,{gems:a.rw[c],stones:Math.floor(a.rw[c]/10),prot:0,gold:0});c++;n++}if(c>(S.ach[a.id]||0))S.ach[a.id]=c});
+  if(freeGiftReady()){S.shop.bought.free=1;addAmt(tot,{gems:60,stones:5,prot:1,gold:0});n++}
+  if(!n){toast('ยังไม่มีรางวัลให้รับ');return tot}
+  payAmt(tot);toast('🎁 รับรางวัลทั้งหมด '+n+' รายการ: '+amtText(tot));
+  return tot;
+}
 function claimableCount(){
   var n=0;if(S.dq)S.dq.list.forEach(function(q){if(!q.claimed&&(S.dq.prog[q.id]||0)>=q.n)n++});
   ACH.forEach(function(a){n+=achClaimable(a)});return n;
 }
 function renderQuests(){
   if(!S.dq)return;
-  var h='<div class="card"><h2>📅 เควสต์รายวัน (รีเซ็ตทุกเที่ยงคืน)</h2>';
+  var ca=claimAllCount();
+  var h='<div class="card claimall"><div><b>🎁 รับรางวัลทั้งหมด</b><div class="info">เควสต์รายวัน ความสำเร็จ และของขวัญฟรีในร้านค้า ในครั้งเดียว</div></div><button class="btn'+(ca?'':' no')+'" data-act="claimall">รับทั้งหมด'+(ca?' ('+ca+')':'')+'</button></div>';
+  h+='<div class="card"><h2>📅 เควสต์รายวัน (รีเซ็ตทุกเที่ยงคืน)</h2>';
   S.dq.list.forEach(function(q,i){
     var d=DQP[q.qi],pr=Math.min(S.dq.prog[q.id]||0,q.n),done=pr>=q.n,m=1+q.tier*.6;
     h+='<div class="skr"><div class="ic">📌</div><div class="mid"><div class="nm">'+d.txt+' '+q.n+' <i>'+fmt(pr)+'/'+q.n+'</i></div><div class="bar"><i style="width:'+(pr/q.n*100)+'%"></i></div><div class="ds">รางวัล: '+rwText(d.rw,m)+'</div></div>'+
@@ -255,7 +270,7 @@ function updExtra(){
   setHTML($('stgInfo'),'เขต: <b>'+ZONES[z%7].n+'</b> · ธาตุมอนหลัก: <b>'+ze.ic+' '+ze.n+'</b> · ตัวละครตอนนี้ '+(adv>1?'<span class="up2">▲ ได้เปรียบ</span>':(adv<1?'<span class="dn">▼ เสียเปรียบ</span>':'เท่ากัน'))+
     '<br>🌟 ดรอปเฉพาะด่านนี้: <b style="color:'+GCOL[inf.r]+'">'+inf.nm+'</b> — ✨'+STL[inf.sp.s]+' +'+fmtS(inf.sp.s,inf.sp.v)+' (โอกาสดรอป '+(isBoss(S.stage)?'25':'4')+'% ต่อมอน)');
   var q=claimableCount();$('tabQ').textContent='📜 เควสต์'+(q?' ('+q+')':'');
-  if(tab==='quests'&&S.dq){var key=JSON.stringify(S.dq)+JSON.stringify(S.ach)+JSON.stringify(S.st);if(key!==lastQKey){lastQKey=key;renderQuests()}}
+  if(tab==='quests'&&S.dq){var key=JSON.stringify(S.dq)+JSON.stringify(S.ach)+JSON.stringify(S.st)+JSON.stringify(S.shop&&S.shop.bought)+S.best;if(key!==lastQKey){lastQKey=key;renderQuests()}}
   if(tab==='gear'){var gk=S.inv.length+'|'+SO.map(function(sl){return S.eq[sl]?S.eq[sl].id+':'+S.eq[sl].enh:0}).join(',');if(gk!==lastGearKey){lastGearKey=gk;renderGear()}}
 }
 
@@ -311,6 +326,7 @@ function extraClick(a,t){
    case 'pullp10':doPetPull(10);return true;
    case 'claimq':claimDaily(+t.dataset.i);renderQuests();return true;
    case 'claima':claimAch(t.dataset.id);renderQuests();return true;
+   case 'claimall':claimAll();renderQuests();renderShop();save();return true;
    case 'shop':buyShop(t.dataset.id);return true;
    case 'dtier':S.dtier=+t.dataset.t;renderDungeon();return true;
    case 'dgo':startDungeon(+t.dataset.i);return true;

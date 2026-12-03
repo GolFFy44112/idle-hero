@@ -170,3 +170,7 @@ input[type=range]{accent-color:#ffd24d}
 .smfoot.show{display:flex}
 .smpref{font-size:12px;color:var(--mute);cursor:pointer;display:flex;align-items:center;gap:6px}
 @media (prefers-reduced-motion:reduce){.fc-in{transition:none}.smflash{display:none}}
+
+/* ---- claim all (quests tab) ---- */
+.claimall{display:flex;align-items:center;justify-content:space-between;gap:12px;border-color:var(--acc)}
+.claimall .info{margin-top:2px}
