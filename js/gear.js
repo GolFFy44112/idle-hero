@@ -27,12 +27,13 @@ function gainItem(it,fromForge){
     S.eq[it.slot]=it;markDirty();
     if(cur){if(S.autoSellWeak&&!cur.enh&&!cur.stg)S.gold+=sellVal(cur);else addInv(cur)}
     note='สวมใส่อัตโนมัติ';
-  }else if(S.autoSellWeak&&cur&&itemScore(it)<=itemScore(cur)){S.gold+=sellVal(it);return}
-  else addInv(it);
+  }else if(S.autoSellWeak&&cur&&itemScore(it)<=itemScore(cur)){S.gold+=sellVal(it);return 'sold'}
+  else if(!addInv(it))return 'full';
   addText(HX+10,GY-190,'🎁 '+it.nm,GCOL[it.r],17,-45);
   if(it.r>=3||it.stg)toast('🎁 ได้ '+it.nm+' ('+SLOTN[it.slot]+')'+(note?' · '+note:''));
+  return note?'equip':'bag';
 }
-function addInv(it){if(S.inv.length>=80){S.gold+=sellVal(it);return}S.inv.push(it)}
+function addInv(it){if(S.inv.length>=80){S.gold+=sellVal(it);return false}S.inv.push(it);return true}
 function dropGear(z,b){
   var slot=SLOTS[Math.floor(Math.random()*5)],r=dropR(z,b);
   gainItem(genItem(r,slot));uiDirty=true;
@@ -59,13 +60,4 @@ function doPull(n){
   for(var i=0;i<n;i++)out.push(pullOne(n===10&&i===9&&!out.some(function(x){return x.r>=2})));
   showResults(out);renderAll();save();
 }
-function showResults(out){
-  var h='<h3>🎰 ผลกาชา</h3><div class="gres'+(out.length===1?' one':'')+'">';
-  out.forEach(function(r,i){
-    var hd=HEROES[r.id],tag=r.isNew?'NEW!':(r.starUp?'★ ดาว '+r.star:(r.refund?'ซ้ำสูงสุด +'+r.refund+'💎':''));
-    h+='<div class="gc'+(r.r>=3?' big':'')+'" style="border-color:'+RCOL[r.r]+';color:'+RCOL[r.r]+';animation-delay:'+(i*0.12)+'s"><img src="'+portrait(r.id)+'"><div class="gn">'+hd.n+'</div><div class="gt">['+RN[r.r]+'] '+hd.c+'</div><div class="gt">'+tag+'</div></div>';
-  });
-  h+='</div><button class="btn" data-act="closem">ตกลง</button>';
-  $('mbox').innerHTML=h;$('modal').classList.add('on');
-}
-
+// results screen + animation: showResults() in summon.js

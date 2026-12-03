@@ -71,8 +71,8 @@ function buyShop(id){
   if(id==='free'){S.gems+=60;S.stones+=5;S.prot+=1;toast('🎁 รับ 60💎 5💠 1🧿')}
   else if(id==='stones'){S.stones+=10;toast('💠 +10 หินตีบวก')}
   else if(id==='prot'){S.prot+=1;toast('🧿 +1 ผ้ากันแตก')}
-  else if(id==='chest'){var slot=SLOTS[Math.floor(Math.random()*5)],r=Math.max(3,dropR(zoneOf(S.best),2)),ni=genItem(r,slot);gainItem(ni);toast('📦 ได้ '+ni.nm)}
-  else if(id==='wchest'){var n=1+Math.floor(Math.random()*S.best),sw=genStageWeapon(n);gainItem(sw);track('stageW',1);toast('🌟 ได้ '+sw.nm)}
+  else if(id==='chest'){var slot=SLOTS[Math.floor(Math.random()*5)],r=Math.max(3,dropR(zoneOf(S.best),2)),ni=genItem(r,slot);showGearPull([{it:ni,note:gainItem(ni)}],'📦 หีบอุปกรณ์')}
+  else if(id==='wchest'){var n=1+Math.floor(Math.random()*S.best),sw=genStageWeapon(n);track('stageW',1);showGearPull([{it:sw,note:gainItem(sw)}],'🌟 หีบอาวุธเฉพาะด่าน')}
   else if(id==='tix'){S.tix+=3;toast('🎟️ +3 ตั๋ว')}
   else if(id==='exp'){var hs=HS();if(hs.lv<lvCap(hs)){hs.exp+=expNeed(hs.lv);levelCheck(S.active)}toast('🧪 เพิ่ม EXP แล้ว')}
   else if(id==='ptix'){showResultsX([petPullOne(true)],true);renderPets()}
@@ -138,14 +138,6 @@ function doPetPull(n){
   S.gold-=cost;track('ppulls',n);var out=[];
   for(var i=0;i<n;i++)out.push(petPullOne(n===10&&i===9&&!out.some(function(x){return x.r>=2})));
   showResultsX(out,true);renderPets();save();
-}
-function showResultsX(out,isPet){
-  var h='<h3>'+(isPet?'🐾 ผลสุ่มสัตว์เลี้ยง':'🎰 ผลกาชา')+'</h3><div class="gres'+(out.length===1?' one':'')+'">';
-  out.forEach(function(r,i){
-    var d=isPet?PETS[r.id]:HEROES[r.id],tag=r.isNew?'NEW!':(r.starUp?'★ ดาว '+r.star:(r.refund?'ซ้ำสูงสุด +'+r.refund+(isPet?'💠':'💎'):''));
-    h+='<div class="gc'+(r.r>=3?' big':'')+'" style="border-color:'+RCOL[r.r]+';color:'+RCOL[r.r]+';animation-delay:'+(i*0.12)+'s"><img src="'+(isPet?petPortrait(r.id):portrait(r.id))+'"><div class="gn">'+(isPet?d.e+' ':'')+d.n+'</div><div class="gt">['+RN[r.r]+']'+(isPet?'':' '+d.c)+'</div><div class="gt">'+tag+'</div></div>';
-  });
-  $('mbox').innerHTML=h+'</div><button class="btn" data-act="closem">ตกลง</button>';$('modal').classList.add('on');
 }
 function petPortrait(i,locked){
   var key='p'+i+(locked?'L':'U');if(portCache[key])return portCache[key];
