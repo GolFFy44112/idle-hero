@@ -1,0 +1,160 @@
+/* =====================================================================
+   Pixel UI theme — loaded after style.css and overrides its look only
+   (layout stays in style.css). Square corners, thick hard borders,
+   hard offset shadows, bevel highlights, stepped bars, pixel fonts.
+   Latin/digits use DotGothic16 (clear digits; Pixelify Sans draws 2/5 like ƨ/S); Thai has no pixel webfont with good
+   tone-mark stacking, so Thai glyphs fall through to Chakra Petch
+   (angular, reads well at small sizes) via the font stack.
+   ===================================================================== */
+:root{
+  --pf:'DotGothic16','Chakra Petch',system-ui,sans-serif;
+  --p:3px;                       /* one "pixel" of UI chrome */
+  --bg:#0e0f22;--card:#1b1f45;--card2:#252b5e;--line:#3b4592;--edge:#05060f;
+  --hi:#ffffff26;--lo:#00000066;--text:#f1f3ff;--mute:#9ea8da;
+}
+@media(max-width:600px){:root{--p:2px}}
+
+*,*::before,*::after{border-radius:0!important}
+html,body{
+  font-family:var(--pf);
+  -webkit-font-smoothing:none;-moz-osx-font-smoothing:grayscale;
+  background-color:var(--bg);
+  /* 2-tone dither + faint pixel grid */
+  background-image:
+    radial-gradient(#ffffff0a 1px,transparent 1.5px),
+    linear-gradient(180deg,#1a1d4a 0%,#12143200 340px);
+  background-size:6px 6px,100% 100%;
+  background-repeat:repeat,no-repeat;
+}
+img,canvas,.rt img{image-rendering:pixelated;image-rendering:crisp-edges}
+button,input,select,textarea{font-family:var(--pf)}
+h1,h2,h3,h4,.btn,.tab,.chip,.mode,.tog{letter-spacing:.02em}
+
+/* ---------- shared chrome ---------- */
+.card,.chip,.stage,.tab,.skill,.tog,.mode,.up,.hc,.skr,.slot,.item,.shi,.gc,.banner,.toast,.sp,.dev,
+.spmon,.spgrid>div,.sppow>div,.spweap,.rl,.rt,select,.savetxt,.devin,.sm2 button,.smskip,.smmute,.devfab,.rates span{
+  border-style:solid;border-width:var(--p);
+}
+/* panels: flat fill, hard drop shadow, top-left bevel */
+.card,.sp,.dev{
+  background:var(--card);border-color:var(--line);
+  box-shadow:inset var(--p) var(--p) 0 var(--hi),inset calc(var(--p)*-1) calc(var(--p)*-1) 0 var(--lo),
+             calc(var(--p)*2) calc(var(--p)*2) 0 var(--edge);
+}
+.card h2{
+  font-size:13px;color:#ffe48a;font-weight:700;text-shadow:2px 2px 0 var(--edge);
+  margin:-2px -2px 10px;padding:0 0 8px;border-bottom:var(--p) dashed var(--line);
+}
+
+/* ---------- top bar ---------- */
+.top h1{font-size:22px;text-shadow:3px 3px 0 var(--edge);font-weight:700}
+.top h1 span{color:var(--acc)}
+.chip{background:#0a0c1f;border-color:var(--line);font-weight:600;
+  box-shadow:inset 0 calc(var(--p)*-1) 0 var(--lo),var(--p) var(--p) 0 var(--edge)}
+
+/* ---------- battle stage ---------- */
+.stage{border-color:var(--edge);outline:var(--p) solid var(--line);outline-offset:0;
+  box-shadow:0 0 0 calc(var(--p)*2) var(--edge),calc(var(--p)*3) calc(var(--p)*3) 0 calc(var(--p)*2) #0009;margin:var(--p)}
+.toast{background:#0b0d24;border-color:var(--acc);box-shadow:var(--p) var(--p) 0 var(--edge);transition:opacity .2s steps(3)}
+
+/* ---------- buttons ---------- */
+.btn{
+  --b:#ffc83a;--bt:#ffe38a;--bd:#c77a12;
+  background:var(--b);color:#3a2300;border:var(--p) solid var(--edge);
+  box-shadow:inset var(--p) var(--p) 0 var(--bt),inset calc(var(--p)*-1) calc(var(--p)*-1) 0 var(--bd),0 var(--p) 0 var(--edge);
+  text-shadow:1px 1px 0 #ffffff66;position:relative;top:0;
+}
+.btn.blue{--b:#4fb8ff;--bt:#a6e2ff;--bd:#1f6fc7;background:var(--b);color:#02213a}
+.btn:not(:disabled):not(.no):hover{filter:brightness(1.08)}
+.btn:not(:disabled):not(.no):active,.skill:active,.tab:active,.mode:active,.tog:active,.sm2 button:active,.smskip:active{
+  top:var(--p);box-shadow:inset var(--p) var(--p) 0 var(--lo)}
+.btn:disabled,.btn.no{filter:grayscale(1) brightness(.8);opacity:.6}
+.skill,.tog,.mode,.tab,.sm2 button,.smskip,.smmute,.devfab{position:relative;top:0}
+
+.skill{background:var(--card2);border-color:var(--edge);
+  box-shadow:inset var(--p) var(--p) 0 var(--hi),inset calc(var(--p)*-1) calc(var(--p)*-1) 0 var(--lo),0 var(--p) 0 var(--edge)}
+.skill:hover{border-color:var(--acc2)}
+.skill kbd{border:2px solid var(--line);background:#0a0c1f}
+.skill .cdv{background:repeating-linear-gradient(0deg,#000c 0 3px,#000a 3px 6px)}
+.tog{background:#0a0c1f;border-color:var(--line)}
+.tog.on{background:var(--acc);border-color:var(--edge);color:#2b2000;box-shadow:inset var(--p) var(--p) 0 #fff3b0,inset calc(var(--p)*-1) calc(var(--p)*-1) 0 #c58f12}
+
+/* ---------- tabs ---------- */
+.tabs{gap:4px;padding-bottom:var(--p);border-bottom:var(--p) solid var(--line);scrollbar-width:thin}
+.tab{background:#12153a;border-color:var(--edge);border-bottom-width:0;color:var(--mute);
+  box-shadow:inset var(--p) var(--p) 0 var(--hi)}
+.tab:hover{color:var(--text)}
+.tab.on{background:var(--card2);color:#fff;border-color:var(--acc2);text-shadow:2px 2px 0 var(--edge);
+  box-shadow:inset var(--p) var(--p) 0 #ffffff33,inset 0 calc(var(--p)*-1) 0 var(--acc2)}
+
+.mode{background:#0a0c1f;border-color:var(--line)}
+.mode.on{background:var(--acc2);border-color:var(--edge);color:#04202c;box-shadow:inset var(--p) var(--p) 0 #c9f0ff,inset calc(var(--p)*-1) calc(var(--p)*-1) 0 #2a8ec0}
+
+/* ---------- list rows ---------- */
+.up,.skr,.item,.slot,.shi,.spmon,.spgrid>div,.sppow>div,.spweap{background:#121538;border-color:var(--line);
+  box-shadow:inset var(--p) var(--p) 0 #ffffff12}
+.up{transition:none}
+.up.can{background:#1c2462;border-color:#5a72e8}
+.up.can:hover{border-color:var(--acc);transform:translate(calc(var(--p)*-1),calc(var(--p)*-1));box-shadow:var(--p) var(--p) 0 var(--edge)}
+.up .pr,.shi b,.spgrid b,.sppow b{font-variant-numeric:tabular-nums}
+
+/* ---------- roster / cards ---------- */
+.hc{background:#121538;padding:2px;box-shadow:var(--p) var(--p) 0 var(--edge)}
+.hc img,.gc img,.detail img,.spmon img{border-radius:0}
+.hc .rb{background:var(--edge);border:2px solid currentColor;padding:0 4px}
+.hc.sel{outline:var(--p) solid var(--acc2);outline-offset:var(--p);box-shadow:var(--p) var(--p) 0 var(--edge)}
+.hc.act{outline:var(--p) solid var(--acc);outline-offset:var(--p)}
+.hc.sel.act{outline-color:var(--acc)}
+.detail img{border-width:var(--p);box-shadow:var(--p) var(--p) 0 var(--edge)}
+
+/* stepped progress bars */
+.bar{height:12px;background:#07081a;border:2px solid var(--edge);box-shadow:inset 0 2px 0 #000}
+.bar i{background:
+  repeating-linear-gradient(90deg,transparent 0 6px,#00000040 6px 8px),
+  linear-gradient(180deg,#b9ecff 0 33%,#6fd3ff 33% 66%,#3d8fe0 66%)}
+
+/* ---------- gacha ---------- */
+.banner{border-color:#8b76ff;
+  background:
+    repeating-linear-gradient(0deg,#ffffff08 0 3px,transparent 3px 6px),
+    linear-gradient(180deg,#4b35b8 0%,#2a1c70 55%,#161240 100%);
+  box-shadow:inset var(--p) var(--p) 0 #ffffff33,inset calc(var(--p)*-1) calc(var(--p)*-1) 0 #00000066,calc(var(--p)*2) calc(var(--p)*2) 0 var(--edge)}
+.banner h3{font-size:24px;text-shadow:3px 3px 0 var(--edge)}
+.rates span{background:#0a0c1f;border-width:2px}
+.gc{background:#121538;box-shadow:var(--p) var(--p) 0 var(--edge);animation:pop .45s steps(6) both}
+.gc.big{box-shadow:0 0 0 var(--p) var(--edge),0 0 0 calc(var(--p)*2) currentColor,var(--p) var(--p) 0 calc(var(--p)*2) var(--edge)}
+.smcards.show .gc{animation:pop .4s steps(6) both}
+@keyframes pop{from{transform:scale(.2);opacity:0}60%{transform:scale(1.1);opacity:1}to{transform:scale(1);opacity:1}}
+.rl{background:#06071a;border-color:var(--line)}
+.rl::after{width:4px;margin-left:-2px;box-shadow:none;background:var(--acc);outline:2px solid var(--edge)}
+.rt{border-width:2px;border-color:#ffffff1c;border-bottom:var(--p) solid var(--c);
+  background:linear-gradient(180deg,#121640 0 55%,color-mix(in srgb,var(--c) 35%,#121640) 55%)}
+.rl.done .rt.win{box-shadow:0 0 0 var(--p) var(--c),0 0 0 calc(var(--p)*2) var(--edge)}
+.smflash{background:repeating-conic-gradient(var(--c) 0 25%,#fff 0 50%) 0 0/8px 8px;animation:smflash .5s steps(4) forwards}
+.smskip,.smmute{background:#0a0c1f;border-color:var(--line)}
+
+/* ---------- modal / popups ---------- */
+.modal{backdrop-filter:none;background-color:#03041099;
+  background-image:repeating-conic-gradient(#000000aa 0 25%,transparent 0 50%);background-size:4px 4px}
+.mbox h3{font-size:20px;text-shadow:3px 3px 0 var(--edge)}
+.sp{animation:sppop .24s steps(4)}
+.sphead{text-shadow:2px 2px 0 #000}
+.spsec{border-top:var(--p) dashed var(--line)}
+.spmon.boss{border-color:var(--bad);box-shadow:inset var(--p) var(--p) 0 #ff6b8a33}
+.dev{border-style:dashed}
+
+/* ---------- form controls ---------- */
+select,.devin,.savetxt{background:#07081a;border-color:var(--line);box-shadow:inset 2px 2px 0 #000}
+.savetxt{font-family:ui-monospace,monospace}
+.sm2 button{background:#0a0c1f;border-color:var(--line)}
+.sm2 button:hover{border-color:var(--acc2)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:14px;background:#07081a;border:2px solid var(--line);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:22px;background:var(--acc);border:3px solid var(--edge);box-shadow:inset 2px 2px 0 #fff3b0;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:12px;height:18px;background:var(--acc);border:3px solid var(--edge);border-radius:0;box-shadow:inset 2px 2px 0 #fff3b0;cursor:pointer}
+.devfab{background:#24182e;box-shadow:var(--p) var(--p) 0 var(--edge)}
+
+/* pixel scrollbars */
+*{scrollbar-color:var(--line) #07081a}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#07081a}
+::-webkit-scrollbar-thumb{background:var(--line);border:2px solid #07081a}
