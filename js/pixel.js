@@ -97,6 +97,38 @@ function pxHeroSprite(hd,f,pose){
   return (hd._px[key]=pxCanvas(g,pxHeroPal(hd),'#16121f'));
 }
 
+// ---- rarity effects: N plain, R ring, SR ring + glow, SSR + gold sparkles, UR + aura pillar, orbs, embers ----
+function pxSpark(x,y,s,col){ctx.fillStyle=col;ctx.fillRect(x-s/2,y-s*1.5,s,s*3);ctx.fillRect(x-s*1.5,y-s/2,s*3,s)}
+function pxTierBack(r,t,S,h){
+  if(r<1)return;
+  var col=RCOL[r];
+  if(r===4){ctx.save();ctx.scale(.7,1);var gr=ctx.createRadialGradient(0,-h*.45,4,0,-h*.45,h*.95);gr.addColorStop(0,'rgba(255,60,110,'+(.45+.12*Math.sin(t*3))+')');gr.addColorStop(.6,'rgba(160,40,255,.18)');gr.addColorStop(1,'rgba(160,40,255,0)');ctx.fillStyle=gr;ctx.fillRect(-h*1.4,-h*1.45,h*2.8,h*1.5);ctx.restore()}
+  if(r===3){var g3=ctx.createRadialGradient(0,-h*.5,4,0,-h*.5,h*.8);g3.addColorStop(0,'rgba(255,200,80,.28)');g3.addColorStop(1,'rgba(255,200,80,0)');ctx.fillStyle=g3;ctx.fillRect(-h,-h*1.3,h*2,h*1.4)}
+  // dotted ring at the feet
+  var n=r>=3?20:14,rx=10*S,ry=2.5*S,rot=t*(r>=3?1.6:1);
+  for(var i=0;i<n;i++){var a=rot+i/n*6.283,y=Math.sin(a)*ry;if(y<0)continue;ctx.globalAlpha=.45+.35*Math.sin(t*4+i);ctx.fillStyle=(r===4&&i%2)?'#ffd24d':col;ctx.fillRect(Math.round(Math.cos(a)*rx-S/2),Math.round(y-S/2),S,S)}
+  ctx.globalAlpha=1;
+}
+function pxTierFront(r,t,S,h){
+  if(r<1)return;
+  var col=RCOL[r],i,u,x,y;
+  // front half of the ring
+  var n=r>=3?20:14,rx=10*S,ry=2.5*S,rot=t*(r>=3?1.6:1);
+  for(i=0;i<n;i++){var a=rot+i/n*6.283;y=Math.sin(a)*ry;if(y>=0)continue;ctx.globalAlpha=.45+.35*Math.sin(t*4+i);ctx.fillStyle=(r===4&&i%2)?'#ffd24d':col;ctx.fillRect(Math.round(Math.cos(a)*rx-S/2),Math.round(y-S/2),S,S)}
+  ctx.globalAlpha=1;
+  if(r>=3){ // rising sparkles
+    var cnt=r===4?9:6;
+    for(i=0;i<cnt;i++){u=(t*.45+i/cnt)%1;x=Math.round((rnd(i*7+r)*2-1)*10*S);y=Math.round(-u*h*1.25);
+      ctx.globalAlpha=Math.sin(u*Math.PI);
+      if(i%3===0)pxSpark(x,y,Math.max(1,S*.6),r===4?'#ffe0f0':'#fff3b0');else{ctx.fillStyle=r===4?(i%2?'#ff5a7a':'#ffb84d'):'#ffd24d';ctx.fillRect(x,y,S,S)}}
+    ctx.globalAlpha=1;
+  }
+  if(r===4){ // orbiting orbs
+    for(i=0;i<3;i++){var b=t*2.2+i*2.094,ox=Math.cos(b)*12*S,oy=-h*.55+Math.sin(b)*3*S;if(Math.sin(b)>0)continue;
+      ctx.fillStyle='#fff';ctx.fillRect(Math.round(ox-S),Math.round(oy-S),S*2,S*2);ctx.fillStyle='#ff5a7a';ctx.globalAlpha=.6;ctx.fillRect(Math.round(ox-S*1.5),Math.round(oy-S*.5),S*3,S);ctx.fillRect(Math.round(ox-S*.5),Math.round(oy-S*1.5),S,S*3);ctx.globalAlpha=1}
+  }
+}
+
 // ---- weapons: drawn pointing up; 'H' is the hand (pivot), '@' is a pivot drawn in weapon colour ----
 var PX_WEAP={
  axe:[".22L22.","322L223","322L223",".22L22.","...L...","...L...","...L...","...L...","...L...","...L...","...H...","...l..."],
@@ -145,11 +177,11 @@ function pxWeapon(wp,skin){
 
 function drawHeroModel(hd,o){
   var t=o.t,walking=!!o.walking,p=o.p===undefined?-1:o.p,wp=hd.wp,style=STYLE[wp.k];
-  var S4=4;
+  var S4=o.px||3;
   ctx.save();ctx.translate(o.x,o.y);if(o.scale)ctx.scale(o.scale,o.scale);
   ctx.imageSmoothingEnabled=false;
   var dead=!!o.dead,al=1;
-  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,2,34,7,0,0,6.3);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,2,8.5*S4,7,0,0,6.3);ctx.fill();
   if(dead){var dp=clamp(o.deadT/.5,0,1);ctx.rotate(-dp*1.45);al=1-clamp((o.deadT-1.4)/.9,0,1);ctx.globalAlpha=al}
   var bob=walking?Math.round(Math.abs(Math.sin(t*14))*3):0;
   ctx.translate(0,-bob);
@@ -158,9 +190,14 @@ function drawHeroModel(hd,o){
   var pose=0;
   if(walking){var ph=((t*14/Math.PI)%2+2)%2;pose=ph<.5?0:(ph<1?1:(ph<1.5?0:2));f&=2}
   if(p>=0){if(p<.3)pose=4;else if(p<.75)pose=3;f&=2}
+  var tier=dead?0:hd.r;
+  pxTierBack(tier,t,S4,26*S4);
+  if(tier>=2){ctx.shadowColor=tier===4?'hsl('+((t*120)%360)+',100%,65%)':RCOL[tier];ctx.shadowBlur=(tier===2?6:tier===3?10:14)+Math.sin(t*4)*3}
   ctx.drawImage(pxHeroSprite(hd,f,pose),-PXW*S4/2,-31*S4,PXW*S4,PXH*S4);
+  ctx.shadowBlur=0;
+  pxTierFront(tier,t,S4,26*S4);
   if(pose===3&&p<.5&&!dead){ // dust kicked up by the lunge
-    ctx.fillStyle='rgba(230,220,200,'+(.6*(1-(p-.3)/.2))+')';for(var di=0;di<4;di++){var dd=(p-.3)*90+di*6;ctx.fillRect(Math.round(-30-dd-di*4),-4-di*3,4,4)}
+    ctx.fillStyle='rgba(230,220,200,'+(.6*(1-(p-.3)/.2))+')';for(var di=0;di<4;di++){var dd=(p-.3)*90+di*6;ctx.fillRect(Math.round(-7.5*S4-dd-di*4),-4-di*3,S4,S4)}
   }
   // weapon, rotating around the right hand
   var ang=.55,ext=0,sw=walking?Math.sin(t*14):0;
@@ -178,17 +215,17 @@ function drawHeroModel(hd,o){
   else if(style==='thrust')rot=wp.k==='fist'?0:(ang-.9)*3.5;
   else if(style==='cast')rot=ang-.35;
   else rot=wp.k==='gun'?ang+.37:ang-1.2;
-  var hx=26,hy=-26;if(pose===3){hx+=4;hy+=4}else if(pose===4){hx-=4;hy+=4}else if(pose===1||pose===2){hy+=0}
+  var hx=6.5*S4,hy=-6.5*S4;if(pose===3){hx+=S4;hy+=S4}else if(pose===4){hx-=S4;hy+=S4}else if(pose===1||pose===2){hy+=0}
   if(wp.k==='fist')hx+=ext;else{hx+=Math.sin(rot)*ext;hy-=Math.cos(rot)*ext}
   if(p>=.3&&p<.75&&style==='swing'){
-    ctx.save();ctx.globalAlpha=.55*al*(1-(p-.3)/.45);ctx.strokeStyle=wp.c;ctx.lineWidth=12;ctx.lineCap='butt';ctx.beginPath();ctx.arc(hx,hy,66,-.95-Math.PI/2,ang-.55-Math.PI/2);ctx.stroke();ctx.restore();
+    ctx.save();ctx.globalAlpha=.55*al*(1-(p-.3)/.45);ctx.strokeStyle=wp.c;ctx.lineWidth=12;ctx.lineCap='butt';ctx.beginPath();ctx.arc(hx,hy,16.5*S4,-.95-Math.PI/2,ang-.55-Math.PI/2);ctx.stroke();ctx.restore();
   }
   var W2=pxWeapon(wp,hd.pal.s);
   ctx.save();ctx.translate(hx,hy);ctx.rotate(rot);
   if((o.sig||1)>=5){ctx.shadowColor=wp.c;ctx.shadowBlur=6+Math.min(o.sig,20)}
   ctx.drawImage(W2.c,-(W2.x+.5)*S4,-(W2.y+.5)*S4,W2.c.width*S4,W2.c.height*S4);
   ctx.restore();
-  if(o.shield){ctx.globalAlpha=.35+.1*Math.sin(t*6);ctx.fillStyle='#7fb2ff';ctx.beginPath();ctx.ellipse(0,-56,44,66,0,0,6.3);ctx.fill();ctx.strokeStyle='#cfe3ff';ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1}
+  if(o.shield){ctx.globalAlpha=.35+.1*Math.sin(t*6);ctx.fillStyle='#7fb2ff';ctx.beginPath();ctx.ellipse(0,-14*S4,11*S4,16.5*S4,0,0,6.3);ctx.fill();ctx.strokeStyle='#cfe3ff';ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1}
   if('filter' in ctx)ctx.filter='none';
   ctx.restore();
 }
@@ -249,20 +286,20 @@ function drawPetSprite(i,x,y,s,fr){var c=pxPetSprite(i,fr);pxDraw(c,Math.round(x
 // ================= MONSTERS =================
 // [scale, half width, frames...]; colours come from the monster's hue
 var PX_MON={
- slime:[5,11,[
+ slime:[4,11,[
   ["......aaAA","....aAAAAA","...aAABBAA","..aAABBAAA","..aAABAAAA",".aAAAAAAAA",".aAAWWAAAA",".aAAWEAAAA","aaAAWEAAAA","aaAAAAAKAA","aaaAAAAAKK","aaaAAAAAAA",".aaaaaaaaa"],
   ["....aaaAAA","..aaAABBAA",".aAAABBAAA",".aAAABAAAA","aAAAAAAAAA","aAAAWWAAAA","aAAAWEAAAA","aaAAWEAAAA","aaAAAAAKAA","aaaAAAAAKK","aaaaAAAAAA","aaaaaaaaaa"]]],
- bat:[5,12,[
+ bat:[4,12,[
   ["VV.......A..","VwV......AA.","VwwV.....AAA",".VwwV...AAAA",".VwwwVVAAAAA","..VwwwVAARAA","..VwwwVAARAA","...VwVVAAAAA","....V..AAWAA",".......AAAAA","........aAAA",".........a.a"],
   [".........A..",".........AA.","........AAAA","....VVVAAAAA","..VVwwVAARAA",".VwwwwVAARAA","VwwwwwVAAAAA","VwwwwVVAAWAA","VwwV.V.AAAAA","V.V....aAAAA","........aAAA",".........a.a"]]],
- goblin:[6,10,[
+ goblin:[4,10,[
   ["A.........","AA....aAAA","AAA..aAAAA",".AAAaAAAAA","..AAAAAAAA","...AYKAAAA","...AYYAAAA","...aAAAAAA","....aAKKKK","....aAAWAW","...LLLLLLL","..ALLLLLLL","..AaLLLYLL","..A.LLLLLL","....aAA...","....KKK..."]]],
- skeleton:[6,10,[
+ skeleton:[4,10,[
   ["....BBBBBB","...BBBBBBB","..BBBBBBBB","..BKKKBBBB","..BKGKBBBB","..BKKKBBBK","...BBBBBBB","....BKBKBK","....BBBBBB",".........B",".....BBBBB","..B..KKKKB","..B..BBBBB","..B..KKKKB","..b..BBBBB",".........B","......BBBB","......B...","......B...",".....BB..."]]],
- ghost:[6,10,[
+ ghost:[4,10,[
   ["....aAAAAA","..aAAAAAAA",".aAAAAAAAA",".AAAAAAAAA","aAAKKAAAAA","aAAKKAAAAA","aAAKKAAAAA","aAAAAAAAAK","aAAAAAAAAK","aAAAAAAAAA","aAAAAAAAAA","aAAAAAAAAA","aA.aAA.aAA",".a...a...a"],
   ["....aAAAAA","..aAAAAAAA",".aAAAAAAAA",".AAAAAAAAA","aAAKKAAAAA","aAAKKAAAAA","aAAKKAAAAA","aAAAAAAAAK","aAAAAAAAAK","aAAAAAAAAA","aAAAAAAAAA","aAAAAAAAAA","aAAa.AAAa.","..a...aa.."]]],
- golem:[6,12,[
+ golem:[5,12,[
   ["........BBBB",".......BGGBB",".......aBBBB","..aaa.aAAAAA",".aAAaAAaAAAA",".aAAaAAAAKAA",".aAAaAAKAAAA",".aAAa.AAAAAA",".aAAa.AAaAAA",".aBAa.AAAAAA","..aa..aAAAAA","......AAAAAA","......aAAA..","......aAAA..",".....aaaaa.."]]]
 };
 function pxMonPal(kind,h){
@@ -293,10 +330,10 @@ function pxMonDraw(kind,t,h,f,lift,atk){
 }
 var DRAW={
  slime:function(t,h,a){return pxMonDraw('slime',t,h,Math.sin(t*4)>0?0:1,0,a)},
- bat:function(t,h,a){return pxMonDraw('bat',t,h,Math.sin(t*14)>0?0:1,Math.round(30+Math.sin(t*3)*8),a)},
+ bat:function(t,h,a){return pxMonDraw('bat',t,h,Math.sin(t*14)>0?0:1,Math.round(24+Math.sin(t*3)*6),a)},
  goblin:function(t,h,a){return pxMonDraw('goblin',t,h,0,Math.sin(t*5)>0?4:0,a)},
  skeleton:function(t,h,a){return pxMonDraw('skeleton',t,h,0,0,a)},
- ghost:function(t,h,a){var al=ctx.globalAlpha;ctx.globalAlpha=al*.88;var r=pxMonDraw('ghost',t,h,Math.sin(t*4)>0?0:1,Math.round(14+Math.sin(t*2.4)*8),a);ctx.globalAlpha=al;return r},
+ ghost:function(t,h,a){var al=ctx.globalAlpha;ctx.globalAlpha=al*.88;var r=pxMonDraw('ghost',t,h,Math.sin(t*4)>0?0:1,Math.round(10+Math.sin(t*2.4)*6),a);ctx.globalAlpha=al;return r},
  golem:function(t,h,a){return pxMonDraw('golem',t,h,0,0,a)}
 };
 

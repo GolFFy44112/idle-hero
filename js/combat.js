@@ -28,7 +28,7 @@ function mAlive(m){return G.m===m&&G.state==='fight'&&m.hp>0}
 function dealRaw(d,col,size,crit){
   var m=G.m;if(!m||G.state!=='fight')return 0;
   m.hp-=d;m.hurt=1;
-  addText(m.x+(Math.random()*30-15),GY-(m.boss?250:168),fmt(d)+(crit?'!':''),col,size||18);
+  addText(m.x+(Math.random()*30-15),GY-(m.boss?215:140),fmt(d)+(crit?'!':''),col,size||18);
   spark(m.x-10,GY-50*m.sc,crit?'#ffd24d':col,crit?14:6,crit?260:170);
   if(m.hp<=0)killMonster();
   return d;
@@ -53,7 +53,7 @@ function addHeroExp(base,quiet){
     if(hs.lv>=cap)continue;
     hs.exp+=base*(+id===S.active?1:.25);
     while(hs.lv<cap&&hs.exp>=expNeed(hs.lv)){hs.exp-=expNeed(hs.lv);hs.lv++;markDirty();
-      if(+id===S.active){gained++;if(!quiet)addText(HX,GY-190,'LEVEL UP! Lv.'+hs.lv,'#6fd3ff',22,-40)}
+      if(+id===S.active){gained++;if(!quiet)addText(HX,GY-150,'LEVEL UP! Lv.'+hs.lv,'#6fd3ff',22,-40)}
       if(+id===S.active&&UNLOCK.indexOf(hs.lv)>0){unlocked=true;if(!quiet)toast('🔓 ปลดล็อกสกิลใหม่: '+hd.sk[UNLOCK.indexOf(hs.lv)].n)}}
     if(hs.lv>=cap)hs.exp=0;
   }
@@ -65,7 +65,7 @@ function killMonster(){
   if(G.mode==='dungeon'){dungeonWin();return}
   var m=G.m,s=stats();track('kills',1);if(G.m.boss)track('bosses',1);
   var g=m.gold*s.gm;S.gold+=g;G.gainWin+=g;S.kills++;
-  addText(m.x,GY-(m.boss?250:168),'+'+fmt(g)+' 🪙','#ffd24d',20,-55);
+  addText(m.x,GY-(m.boss?215:140),'+'+fmt(g)+' 🪙','#ffd24d',20,-55);
   coins(m.x,GY-40,m.boss?14:6);
   spark(m.x,GY-50*m.sc,hsl(m.hue,80,60),m.boss?36:18,260);
   G.shake=Math.max(G.shake,m.boss?10:4);
@@ -74,12 +74,12 @@ function killMonster(){
   var gem=0;
   if(m.boss){gem=8;if(S.stage>S.bossGem){S.bossGem=S.stage;gem+=40+S.stage;}}
   else if(Math.random()<.04)gem=2;
-  gem=Math.round(gem*(1+s.gem));if(gem){S.gems+=gem;addText(m.x+30,GY-200,'+'+gem+' 💎','#6fd3ff',18,-45)}
+  gem=Math.round(gem*(1+s.gem));if(gem){S.gems+=gem;addText(m.x+30,GY-170,'+'+gem+' 💎','#6fd3ff',18,-45)}
   // gear drop
   if(m.boss||Math.random()<.12*(1+s.drop))dropGear(zoneOf(S.stage),m.boss?1.5:0);
   var swc=(m.boss?.25:.04)*(1+s.drop*.5);
   if(Math.random()<swc){var sw=genStageWeapon(S.stage);gainItem(sw);track('stageW',1);toast('🌟 ได้อาวุธเฉพาะด่าน: '+sw.nm)}
-  if(m.boss){S.stones+=2;addText(m.x-30,GY-200,'+2 💠','#8be0ff',16,-45)}else if(Math.random()<.03){S.stones+=1}
+  if(m.boss){S.stones+=2;addText(m.x-30,GY-170,'+2 💠','#8be0ff',16,-45)}else if(Math.random()<.03){S.stones+=1}
   G.state='mdead';G.stT=0;G.q=[];
   if(!S.farm){
     S.stage++;if(S.stage>S.runMax){S.runMax=S.stage;track('stages',1)}if(S.stage>S.best)S.best=S.stage;
@@ -89,10 +89,10 @@ function killMonster(){
 }
 function heroHurt(d){
   if(G.god)return; // dev panel
-  if(G.shield&&G.shield.v>0){var ab=Math.min(G.shield.v,d);G.shield.v-=ab;d-=ab;if(G.shield.v<=0)G.shield=null;addText(HX+20,GY-150,'🛡️','#9fc6ff',16)}
+  if(G.shield&&G.shield.v>0){var ab=Math.min(G.shield.v,d);G.shield.v-=ab;d-=ab;if(G.shield.v<=0)G.shield=null;addText(HX+20,GY-115,'🛡️','#9fc6ff',16)}
   if(d<=0)return;
   G.hp-=d;G.hurt=1;fxCall('hurt');
-  addText(HX,GY-168,'-'+fmt(d),'#ff6b8a',20);
+  addText(HX,GY-130,'-'+fmt(d),'#ff6b8a',20);
   spark(HX+8,GY-60,'#ff6b8a',6,150);G.shake=Math.max(G.shake,3);
   if(G.hp<=0){G.hp=0;G.state='hdead';G.stT=0;G.q=[];toast('💀 พ่ายแพ้… กำลังถอยกลับ');if(G.mode==='dungeon')dungeonEnd(false,true)}
 }
@@ -116,7 +116,7 @@ function castSkill(i){
   if(i===2){G.flash=.35;G.shake=Math.max(G.shake,6)}
   fxCall('cast',i,sd,hd,e,off);
   // self effects
-  if(e.hl){var h=heroMax()*e.hl*pw;G.hp=Math.min(heroMax(),G.hp+h);addText(HX,GY-168,'+'+fmt(h),'#5df2a0',22);for(var k=0;k<14;k++)parts.push({t:'plus',x:HX+(Math.random()*60-30),y:GY-10,vx:0,vy:-60-Math.random()*60,life:0,max:.9,size:10+Math.random()*6})}
+  if(e.hl){var h=heroMax()*e.hl*pw;G.hp=Math.min(heroMax(),G.hp+h);addText(HX,GY-130,'+'+fmt(h),'#5df2a0',22);for(var k=0;k<14;k++)parts.push({t:'plus',x:HX+(Math.random()*60-30),y:GY-10,vx:0,vy:-60-Math.random()*60,life:0,max:.9,size:10+Math.random()*6})}
   if(e.sh){G.shield={v:heroMax()*e.sh*pw,t:e.sht||6}}
   if(e.b){G.buffs[e.b]={v:e.bv*pw,t:e.bt||8};markDirty()}
   if(!off||sd.fx==='aura'){skfx({k:'aura',col:sd.col,max:.9})}
@@ -144,7 +144,7 @@ function castSkill(i){
       }
       if(dmgMul>0){
         var dd=dealDamage(stats().atk*dmgMul,'skill',{ex:e.ex});
-        if(e.dr&&dd>0){var hh=dd*e.dr;G.hp=Math.min(heroMax(),G.hp+hh);if(k===hits-1)addText(HX,GY-168,'+'+fmt(hh),'#5df2a0',18)}
+        if(e.dr&&dd>0){var hh=dd*e.dr;G.hp=Math.min(heroMax(),G.hp+hh);if(k===hits-1)addText(HX,GY-130,'+'+fmt(hh),'#5df2a0',18)}
         if(fx==='burst')spark(mm.x,GY-50,sd.col,10,260);
         if(dd>0)fxCall('impact',mm,sd.col,hd.el,k,hits,i===2,sd.fx);
       }
