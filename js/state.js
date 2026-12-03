@@ -1,10 +1,11 @@
 'use strict';
 var KEY='idle-hero-knight-v2';
 var SAVE_VERSION=2; // see 'save format' below
+var STARTING_GEMS=480; // 3 single hero pulls (160 each)
 
 // ================= STATE =================
 var SO=SLOTS;
-function fresh(){return {v:SAVE_VERSION,gold:0,gems:1600,souls:0,stage:1,runMax:1,best:1,bossGem:0,lv:{atk:0,spd:0,hp:0,crit:0,cdmg:0,gold:0},
+function fresh(){return {v:SAVE_VERSION,gold:0,gems:STARTING_GEMS,souls:0,stage:1,runMax:1,best:1,bossGem:0,lv:{atk:0,spd:0,hp:0,crit:0,cdmg:0,gold:0},
  farm:false,auto:false,kills:0,gps:0,last:Date.now(),pity:0,pulls:0,
  heroes:{0:{lv:1,exp:0,star:1,sig:1,sk:[1,1,1]}},active:0,sel:0,
  inv:[],eq:{weapon:null,helm:null,armor:null,boots:null,ring:null},nid:1,autoSell:1,autoEquip:true,

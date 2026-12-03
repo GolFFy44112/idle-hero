@@ -39,19 +39,25 @@ function dealDamage(base,kind,opt){
   G.shake=Math.max(G.shake,crit?5:(kind==='skill'?6:2));
   return dealRaw(d,col,crit?26:(kind==='skill'?23:18),crit);
 }
-function expGain(m){
-  var base=2*Math.pow(1.15,S.stage-1)*(m.boss?5:1)*(1+stats().exp);
-  var lv=[];
+function expPerKill(boss){return 2*Math.pow(1.15,S.stage-1)*(boss?5:1)*(1+stats().exp)}
+// give EXP to every hero (active gets full, benched 25%); quiet = no floating text/toasts.
+// returns how many levels the active hero gained
+function addHeroExp(base,quiet){
+  var gained=0,unlocked=false;
   for(var id in S.heroes){
     var hs=S.heroes[id],hd=HEROES[id];
     var cap=lvCap(hs);
     if(hs.lv>=cap)continue;
     hs.exp+=base*(+id===S.active?1:.25);
-    while(hs.lv<cap&&hs.exp>=expNeed(hs.lv)){hs.exp-=expNeed(hs.lv);hs.lv++;if(+id===S.active){addText(HX,GY-190,'LEVEL UP! Lv.'+hs.lv,'#6fd3ff',22,-40)}markDirty();
-      if(+id===S.active&&UNLOCK.indexOf(hs.lv)>0){toast('🔓 ปลดล็อกสกิลใหม่: '+hd.sk[UNLOCK.indexOf(hs.lv)].n);buildSkills()}}
+    while(hs.lv<cap&&hs.exp>=expNeed(hs.lv)){hs.exp-=expNeed(hs.lv);hs.lv++;markDirty();
+      if(+id===S.active){gained++;if(!quiet)addText(HX,GY-190,'LEVEL UP! Lv.'+hs.lv,'#6fd3ff',22,-40)}
+      if(+id===S.active&&UNLOCK.indexOf(hs.lv)>0){unlocked=true;if(!quiet)toast('🔓 ปลดล็อกสกิลใหม่: '+hd.sk[UNLOCK.indexOf(hs.lv)].n)}}
     if(hs.lv>=cap)hs.exp=0;
   }
+  if(unlocked)buildSkills();
+  return gained;
 }
+function expGain(m){addHeroExp(expPerKill(m.boss),false)}
 function killMonster(){
   if(G.mode==='dungeon'){dungeonWin();return}
   var m=G.m,s=stats();track('kills',1);if(G.m.boss)track('bosses',1);

@@ -6,7 +6,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
-const LOGIC_FILES = ['data', 'state', 'combat', 'gear', 'systems'];
+const LOGIC_FILES = ['data', 'state', 'combat', 'gear', 'systems', 'offline'];
 
 function fakeEl() {
   return {

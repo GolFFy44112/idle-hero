@@ -205,9 +205,16 @@ $('exportBtn').addEventListener('click',showExport);
 $('importBtn').addEventListener('click',showImport);
 
 // ---- offline ----
+// rewards are computed in offline.js; this shows the summary
 function applyOffline(sec){
-  sec=Math.min(sec,8*3600);if(sec<30||S.gps<=0)return;
-  var g=S.gps*sec*.5;S.gold+=g;toast('🌙 ระหว่างที่ไม่อยู่ ('+Math.round(sec/60)+' นาที) หาทองได้ '+fmt(g));
+  var o=offlineGains(sec);if(!o)return;
+  var r=applyOfflineGains(o);
+  var h=Math.floor(o.sec/3600),mn=Math.round((o.sec%3600)/60);
+  var lines=['🪙 ทอง '+fmt(o.gold),'⚔️ ปราบมอน ~'+fmt(o.kills)+' ตัว','📈 EXP '+fmt(o.exp)+(r.levels?' (เลเวลอัป +'+r.levels+')':'')];
+  if(o.items)lines.push('🎒 อุปกรณ์ '+o.items+' ชิ้น'+(r.best>=0?' (ดีสุด: '+GRN[r.best]+')':''));
+  if(o.stones)lines.push('💠 หินตีบวก '+o.stones);
+  $('mbox').innerHTML='<h3>🌙 ระหว่างที่ไม่อยู่ '+(h?h+' ชม. ':'')+mn+' นาที'+(r.capped?' (สูงสุด 8 ชม.)':'')+'</h3><div class="card" style="display:inline-block;text-align:left;line-height:1.9">'+lines.join('<br>')+'</div><div class="info">ได้ผลตอบแทน 50% ของตอนเล่นอยู่</div><button class="btn" data-act="closem">รับรางวัล</button>';
+  $('modal').classList.add('on');
 }
 var hiddenAt=0;
 document.addEventListener('visibilitychange',function(){
