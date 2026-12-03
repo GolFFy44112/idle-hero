@@ -204,6 +204,29 @@ input[type=range]{accent-color:#ffd24d}
 .devfab{position:fixed;right:14px;bottom:14px;z-index:90;width:44px;height:44px;border-radius:50%;border:1px dashed #ff9a3a;background:#24182ee6;font-size:20px;cursor:pointer}
 .top h1{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 
+/* ---- stage select button + stage list (js/stagepop.js) ---- */
+.stgbtn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(180deg,#2c3a8c,#1d2866);border:2px solid var(--acc2);color:var(--text);padding:10px 14px;font:inherit;cursor:pointer;margin-bottom:8px}
+.stgbtn:hover{border-color:var(--acc)}
+.stgbig{font-size:18px}
+.stgbig small{color:var(--mute);font-size:12px}
+.stgcta{color:var(--acc);font-weight:700;font-size:13px;white-space:nowrap}
+.sl{max-width:560px;margin:0 auto;background:linear-gradient(180deg,var(--card),#131936);border:1px solid var(--line);padding:12px;text-align:left}
+.slhead{text-align:center}
+.slzones{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 8px;scrollbar-width:thin}
+.slz{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;background:#10173a;border:1px solid var(--line);color:var(--mute);padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
+.slz b{color:var(--text);font-size:12px;white-space:nowrap}
+.slz.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 10px var(--c)}
+.slzone{padding:8px 10px;text-align:center;font-size:13px;text-shadow:0 1px 3px #000c;margin-bottom:8px}
+.slgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.slst{--v:var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;background:#10173a;border:1px solid var(--line);border-bottom:3px solid var(--v);color:var(--text);padding:8px 2px;font:inherit;cursor:pointer}
+.slst:hover{border-color:var(--acc2)}
+.sln{font-size:17px;font-weight:700}
+.slst small{font-size:10.5px;color:var(--v)}
+.slst.boss{background:linear-gradient(180deg,#3a1830,#10173a)}
+.slst.cur{box-shadow:0 0 0 2px var(--acc)}
+.slst.cur small{color:var(--acc)}
+.slst.lk{opacity:.4;cursor:not-allowed}
+@media(max-width:600px){.slgrid{grid-template-columns:repeat(5,1fr);gap:4px}.sln{font-size:15px}}
 /* hero detail popup */
 .heropop{text-align:left}
 .heropop>.card{margin:0}

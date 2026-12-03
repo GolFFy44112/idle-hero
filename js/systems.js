@@ -293,8 +293,7 @@ function expPerKillAt(n,boss){return 2*Math.pow(1.15,n-1)*(boss?5:1)*(1+stats().
 function setHTML(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 var lastQKey='',lastGearKey='';
 function updExtra(){
-  var r=$('stgRange');if(r){r.max=S.runMax;if(document.activeElement!==r)r.value=S.stage}
-  $('stgLbl').textContent='🔍 ด่าน '+S.stage+' / '+S.runMax;
+  setHTML($('stgLbl'),(isBoss(S.stage)?'👑 ':'')+'ด่าน <b>'+S.stage+'</b> <small>/ '+S.runMax+'</small>');
   var inf=stageWeaponInfo(S.stage),z=zoneOf(S.stage),ze=ELEMS[ZONE_EL[z%7]],adv=elemMult(HD().el,ZONE_EL[z%7],0);
   setHTML($('stgInfo'),'เขต: <b>'+ZONES[z%7].n+'</b> · ธาตุมอนหลัก: <b>'+ze.ic+' '+ze.n+'</b> · ตัวละครตอนนี้ '+(adv>1?'<span class="up2">▲ ได้เปรียบ</span>':(adv<1?'<span class="dn">▼ เสียเปรียบ</span>':'เท่ากัน'))+
     '<br>🌟 ดรอปเฉพาะด่านนี้: <b style="color:'+GCOL[inf.r]+'">'+inf.nm+'</b> — ✨'+STL[inf.sp.s]+' +'+fmtS(inf.sp.s,inf.sp.v)+' (โอกาสดรอป '+(isBoss(S.stage)?'25':'4')+'% ต่อมอน)');
@@ -359,9 +358,8 @@ function extraClick(a,t){
    case 'shop':buyShop(t.dataset.id);return true;
    case 'dtier':S.dtier=+t.dataset.t;renderDungeon();return true;
    case 'dgo':startDungeon(+t.dataset.i);return true;
-   case 'stgd':openStagePop(S.stage+(+t.dataset.d));return true;
-   case 'stgmax':openStagePop(S.runMax);return true;
-   case 'stginfo':openStagePop(S.stage);return true;
+   case 'stglist':openStageList(t.dataset.z===undefined?undefined:+t.dataset.z);return true;
+   case 'stgpick':openStagePop(+t.dataset.n,true);return true;
    case 'stgpd':openStagePop(stgPopN+(+t.dataset.d));return true;
    case 'stggo':$('modal').classList.remove('on');goStage(stgPopN);return true;
    case 'enhopen':enhT=t.dataset.w==='eq'?{w:'eq',slot:t.dataset.slot}:{w:'bag',id:id};enhMsg='';enhModal();return true;
