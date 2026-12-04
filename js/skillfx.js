@@ -53,6 +53,15 @@ var SKFX=(function(){
     if(e.b){for(var b=0;b<8;b++)pp.push({x:HX+rnd(-34,34),y:GY-rnd(0,40),vx:0,vy:-rnd(60,120),life:0,max:rnd(.6,1),g:0,drag:0,P:pal(col),s:PX,shape:'arrow',seed:b})}
     if(e.gd)emit(HX+40,GY-80,4,'#ffd24d',10,140);
     if(!off)emit(HX,GY-60,el,col,14,120);
+    // chibi signature visuals (as in the approved samples)
+    var mx=G.m?G.m.x-10:MX;
+    if(sd.fx==='slash'){
+      add({k:'wave',x:HX+34,y:GY-58,x2:mx,col:col,max:ult?.42:.32,R:ult?40:28});
+      if(hd.role==='spd'||hd.role==='dps')add({k:'ghost',hd:hd,col:col,max:.35});
+    }
+    if(sd.fx==='rain'||(sd.fx==='burst'&&ult)){
+      for(var n=0;n<3;n++)add({k:'flame',x:mx-40+n*36,col:col,max:.75,delay:.12*n,h:ult?130:95});
+    }
   }
   // one hit of a skill landed on monster m
   function impact(m,col,el,k,hits,ult,fx){
@@ -128,7 +137,24 @@ var SKFX=(function(){
     else if(f.k==='ultring'){ctx.globalAlpha=1-k;ring(f.x,f.y,20+(f.r||200)*ease(k),P[0],2);ring(f.x,f.y,8+(f.r||200)*.75*ease(k),P[2],1);ctx.globalAlpha=1}
     else if(f.k==='hex'){var R2=20+44*ease(k);ctx.globalAlpha=1-k*.8;for(var hx=0;hx<6;hx++){var b1=hx*1.047+.52,b2=b1+1.047;line(f.x+Math.cos(b1)*R2,f.y+Math.sin(b1)*R2*1.3,f.x+Math.cos(b2)*R2,f.y+Math.sin(b2)*R2*1.3,hx%2?P[1]:P[0])}ctx.globalAlpha=1}
     else if(f.k==='claw'){ctx.globalAlpha=1-k;for(var cl=-1;cl<=1;cl++)line(f.x-14+cl*8,f.y-16,f.x+6+cl*8,f.y+16*Math.min(1,k*4),cl?P[2]:P[0]);ctx.globalAlpha=1}
-    else if(f.k==='aura'){ctx.globalAlpha=1-k;ring(HX,GY-55,30+34*ease(k),P[1],1,1.35);ctx.globalAlpha=1}
+    else if(f.k==='wave'){ // crescent of light flying from the hero to the monster
+      var wx=lerp(f.x,f.x2,ease(k)),R3=f.R*(1+.25*k);ctx.globalAlpha=k>.75?(1-k)/.25:1;
+      for(var a3=-1.2;a3<=1.2;a3+=PX/R3){var th3=Math.cos(a3*1.3)*(f.R*.32);
+        for(var d3=0;d3<th3;d3+=PX)sq(wx+Math.cos(a3)*(R3-d3)-R3*.5,f.y+Math.sin(a3)*(R3-d3),PX,d3<PX?P[0]:(d3<th3*.5?P[1]:P[2]))}
+      for(var tr=1;tr<5;tr++)sq(wx-R3*.5-tr*10,f.y+((tr*7)%13-6),PX,P[1]);
+      ctx.globalAlpha=1;
+    }else if(f.k==='ghost'){ // afterimages behind the hero for fast slashes
+      if(typeof cbSprite==='function'){var sp=cbSprite(f.hd,6,0),S4=3;
+        for(var g=1;g<=3;g++){ctx.globalAlpha=(1-k)*(.5-g*.12);if('filter' in ctx)ctx.filter='brightness(1.9) saturate(.3)';
+          ctx.drawImage(sp.c,HX-g*16-CBW*S4/2,GY-CB_FOOT*S4,CBW*S4,CBH*S4)}
+        if('filter' in ctx)ctx.filter='none';ctx.globalAlpha=1}
+    }else if(f.k==='flame'){ // fire / element pillar rising from the ground
+      var kt=clamp((f.t-(f.delay||0))/(f.max-(f.delay||0)),0,1);if(kt<=0)return;
+      var hg=f.h*Math.sin(kt*Math.PI),wd=24;
+      for(var fx2=-wd;fx2<=wd;fx2+=PX){var edge=Math.abs(fx2)/wd,top=hg*(1-edge*edge)*(.85+.15*hh(fx2,Math.floor(G.time*20)));
+        for(var fy=0;fy<top;fy+=PX){var u3=fy/Math.max(1,top),ci=edge>.7?3:(u3>.75?0:(edge<.35?1:2));sq(f.x+fx2,GY-fy,PX,P[ci])}}
+      ring(f.x,GY-2,wd+6,P[2],1,.25);
+    }else if(f.k==='aura'){ctx.globalAlpha=1-k;ring(HX,GY-55,30+34*ease(k),P[1],1,1.35);ctx.globalAlpha=1}
   }
   // ground layer: drawn right after the background, behind every character
   function drawGround(){
