@@ -259,3 +259,8 @@ input[type=range]{accent-color:#ffd24d}
 .skgrp:not(.solo) .skill .ico{font-size:18px}
 .skgrp:not(.solo) .skill kbd{font-size:9px}
 @media (max-width:560px){.skgrp>img{display:none}.skgrp:not(.solo) .skill{padding:4px 5px}}
+/* gear tab: whose equipment */
+.gsel{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.gsb{display:flex;align-items:center;gap:6px;background:var(--card2);border:2px solid var(--line);border-radius:10px;color:var(--text);font:inherit;font-size:13px;font-weight:600;padding:3px 10px 3px 3px;cursor:pointer}
+.gsb img{width:28px;height:34px;object-fit:cover;object-position:top;border-radius:6px}
+.gsb.on{border-color:var(--acc);color:var(--acc)}

@@ -21,13 +21,21 @@ function itemScore(it){
 function sellVal(it){return Math.floor(15*Math.pow(it.r+1,2)*Math.pow(1.1,S.best*.6)*(1+it.enh*.3))}
 function enhCost(it){return Math.floor(60*(it.r+1)*Math.pow(1.35,it.enh)*Math.pow(1.1,S.best*.6))}
 function forgeCost(){return Math.floor(60*Math.pow(1.1,S.best*.62))}
+// team member who gains the most from item `it` (an empty slot counts as score 0); -1 if nobody
+function bestWearer(it){
+  var best=-1,gain=0;
+  teamIds().forEach(function(id){var d=itemScore(it)-itemScore(EQ(id)[it.slot]);if(d>gain){gain=d;best=id}});
+  return best;
+}
+// worse than what every team member already wears in that slot
+function weakForTeam(it){return bestWearer(it)<0}
 function gainItem(it,fromForge){
-  var cur=S.eq[it.slot],note='';
-  if(S.autoEquip&&(!cur||itemScore(it)>itemScore(cur))){
-    S.eq[it.slot]=it;markDirty();
-    if(cur){if(S.autoSellWeak&&!cur.enh&&!cur.stg)S.gold+=sellVal(cur);else addInv(cur)}
-    note='สวมใส่อัตโนมัติ';
-  }else if(S.autoSellWeak&&cur&&itemScore(it)<=itemScore(cur)){S.gold+=sellVal(it);return 'sold'}
+  var who=bestWearer(it),note='';
+  if(S.autoEquip&&who>=0){
+    var eq=EQ(who),cur=eq[it.slot];eq[it.slot]=it;markDirty();
+    if(cur){if(S.autoSellWeak&&!cur.enh&&!cur.stg&&weakForTeam(cur))S.gold+=sellVal(cur);else addInv(cur)}
+    note='สวมใส่อัตโนมัติ'+(teamIds().length>1?' ('+HEROES[who].n+')':'');
+  }else if(S.autoSellWeak&&weakForTeam(it)){S.gold+=sellVal(it);return 'sold'}
   else if(!addInv(it))return 'full';
   addText(HX+10,GY-150,'🎁 '+it.nm,GCOL[it.r],17,-45);
   if(it.r>=3||it.stg)toast('🎁 ได้ '+it.nm+' ('+SLOTN[it.slot]+')'+(note?' · '+note:''));

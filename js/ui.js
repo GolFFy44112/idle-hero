@@ -92,8 +92,8 @@ function detailHTML(extra){
 function renderHeroes(){$('p-heroes').innerHTML=rosterHTML();if($('heroPop')&&$('modal').classList.contains('on'))heroPop()}
 // hero detail opens as a popup instead of sitting below the roster
 function eqSummaryHTML(){
-  var h='<div class="skr" style="margin-top:10px"><div class="ic">🎒</div><div class="mid"><div class="nm">อุปกรณ์ที่สวมอยู่ (ใช้ร่วมกันทั้งทีม)</div><div class="ds eqmini">';
-  SO.forEach(function(sl){var it=S.eq[sl];h+='<span title="'+SLOTN[sl]+'" style="border-color:'+(it?GCOL[it.r]:'var(--line)')+'">'+SLOTI[sl]+(it?'<b style="color:'+GCOL[it.r]+'">'+(it.enh?'+'+it.enh:'')+'</b>':'<i>ว่าง</i>')+'</span>'});
+  var eq=EQ(S.sel),h='<div class="skr" style="margin-top:10px"><div class="ic">🎒</div><div class="mid"><div class="nm">อุปกรณ์ที่สวมอยู่</div><div class="ds eqmini">';
+  SO.forEach(function(sl){var it=eq[sl];h+='<span title="'+SLOTN[sl]+'" style="border-color:'+(it?GCOL[it.r]:'var(--line)')+'">'+SLOTI[sl]+(it?'<b style="color:'+GCOL[it.r]+'">'+(it.enh?'+'+it.enh:'')+'</b>':'<i>ว่าง</i>')+'</span>'});
   return h+'</div></div><button class="btn sm blue" data-act="gotogear">จัดการ</button></div>';
 }
 function heroPop(){
@@ -177,7 +177,7 @@ function setTeamSlot(id,slot){
 }
 function equipItem(id){
   var ix=S.inv.findIndex(function(x){return x.id===id});if(ix<0)return;
-  var it=S.inv.splice(ix,1)[0],cur=S.eq[it.slot];S.eq[it.slot]=it;if(cur)S.inv.push(cur);markDirty();renderGear();refreshUI();
+  var eq=EQ(gearHero()),it=S.inv.splice(ix,1)[0],cur=eq[it.slot];eq[it.slot]=it;if(cur)S.inv.push(cur);markDirty();renderGear();refreshUI();
 }
 // global click delegation
 document.addEventListener('click',function(ev){
@@ -194,7 +194,7 @@ document.addEventListener('click',function(ev){
    case 'farm':S.farm=!S.farm;buildSkills();break;
    case 'selhero':S.sel=id;renderHeroes();heroPop();break;
    case 'herostep':S.sel=(S.sel+(+t.dataset.d)+HEROES.length)%HEROES.length;renderHeroes();heroPop();break;
-   case 'gotogear':$('modal').classList.remove('on');setTab('gear');break;
+   case 'gotogear':$('modal').classList.remove('on');gearSel=S.sel;setTab('gear');break;
    case 'setact':if(S.heroes[id])setActive(id);break;
    case 'teamput':if(S.heroes[id])setTeamSlot(id,+t.dataset.slot);break;
    case 'teamrm':if(teamRemove(id)){teamChanged();toast('↩️ '+HEROES[id].n+' ออกจากทีม')}break;
@@ -206,14 +206,14 @@ document.addEventListener('click',function(ev){
    case 'closem':$('modal').classList.remove('on');if(smRun)smEnd(smRun);break;
    case 'equip':equipItem(id);break;
    case 'sell':{var ix=S.inv.findIndex(function(x){return x.id===id});if(ix>=0){S.gold+=sellVal(S.inv[ix]);S.inv.splice(ix,1);renderGear();refreshUI()}break}
-   case 'enh':{var it=S.eq[t.dataset.slot],ec=it&&enhCost(it);if(it&&it.enh<ENHMAX&&S.gold>=ec){S.gold-=ec;it.enh++;markDirty();renderGear();refreshUI()}break}
+   case 'enh':{var it=EQ(gearHero())[t.dataset.slot],ec=it&&enhCost(it);if(it&&it.enh<ENHMAX&&S.gold>=ec){S.gold-=ec;it.enh++;markDirty();renderGear();refreshUI()}break}
    case 'forge1':case 'forge10':{
      var n=a==='forge1'?1:10,cost=a==='forge1'?forgeCost():Math.floor(forgeCost()*9.5);
      if(S.gold<cost)return;S.gold-=cost;
      var got=[];for(var q=0;q<n;q++){var slot=SLOTS[Math.floor(Math.random()*5)],it2=genItem(dropR(zoneOf(S.best),.6),slot);got.push({it:it2,note:gainItem(it2,true)})}track('forges',n);
      renderGear();refreshUI();showGearPull(got);break}
    case 'autoeq':S.autoEquip=!S.autoEquip;renderGear();break;
-   case 'sellall':{var tot=0,keep=[];S.inv.forEach(function(it){var cur=S.eq[it.slot];if(!cur||itemScore(it)<=itemScore(cur)){tot+=sellVal(it)}else keep.push(it)});S.gold+=tot;S.inv=keep;toast('💰 ขายแล้วได้ '+fmt(tot)+' ทอง');renderGear();refreshUI();break}
+   case 'sellall':{var tot=0,keep=[];S.inv.forEach(function(it){if(weakForTeam(it)&&!it.enh&&!it.stg){tot+=sellVal(it)}else keep.push(it)});S.gold+=tot;S.inv=keep;toast('💰 ขายแล้วได้ '+fmt(tot)+' ทอง');renderGear();refreshUI();break}
   }
 });
 document.addEventListener('change',function(ev){var t=ev.target;if(t.dataset&&t.dataset.sel==='autoSell'){S.autoSell=+t.value}});

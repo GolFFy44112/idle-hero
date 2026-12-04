@@ -283,7 +283,7 @@ var EN={
  'ตัว':'','วิ':'s','/วิ':'/s','ดาเมจ/วิ':'DPS',
  // battle team
  'ส่งตัวละครลงสนามได้':'Send heroes to the field:','ทีมละ':'teams of','ทุกตัวตีพร้อมกัน':'all attack together','จัดทีมได้ในแท็บตัวละคร':'set the team in the Heroes tab','สกิลของตัวที่':'skills of hero','ในทีม':'in the team',
- 'ทีมตอนนี้':'Your team','ทีมต่อสู้':'Battle team','หน้า':'Front','กลาง':'Middle','หลัง':'Back','แตะตัวละครด้านล่าง':'tap a hero below','พลังทีม':'Team power',
+ 'อุปกรณ์ของ':'Gear of','ทีมตอนนี้':'Your team','ทีมต่อสู้':'Battle team','หน้า':'Front','กลาง':'Middle','หลัง':'Back','แตะตัวละครด้านล่าง':'tap a hero below','พลังทีม':'Team power',
  'ตัวหน้าโดนมอนตีก่อน':'the front hero is hit first','ตัวในทีมได้':'team members get','จัดทีมอัตโนมัติ':'Auto team','อยู่ในทีม':'In team','ใส่ทีม':'Put in team',
  'ออกจากทีม':'Leave team','คริ':'Crit','ทั้งทีม':'whole team','รวม':'total','จัดทีมที่แข็งที่สุดแล้ว':'Strongest team set',
 };

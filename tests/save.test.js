@@ -39,7 +39,7 @@ test('old saves get missing fields filled from defaults', () => {
   assert.strictEqual(g.S.gold, 50);
   assert.strictEqual(g.S.lv.atk, 3);
   assert.strictEqual(g.S.lv.hp, 0);
-  assert.deepStrictEqual(Object.keys(g.S.eq).sort(), ['armor', 'boots', 'helm', 'ring', 'weapon']);
+  assert.deepStrictEqual(Object.keys(g.EQ(0)).sort(), ['armor', 'boots', 'helm', 'ring', 'weapon']);
   assert.strictEqual(g.S.tix, 5);
 });
 
