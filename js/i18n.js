@@ -16,6 +16,7 @@ var TH_RE=/[฀-๿]/;
 // ---- sentence templates (applied first, in order). $n groups are translated afterwards. ----
 var TPL=[
  [/ส่ง (.+?) ลงสนาม/g,'$1 enters the field'],
+ [/↩️ (.+?) ออกจากทีม/g,'↩️ $1 left the team'],
  [/ขายแล้วได้ (\S+) ทอง/g,'Sold for $1 gold'],
  [/ได้วิญญาณ (\S+) ดวง/g,'gained $1 Souls'],
  [/ปราบมอน ~(\S+) ตัว/g,'Defeated ~$1 monsters'],
@@ -279,7 +280,12 @@ var EN={
  'แทนที่เซฟปัจจุบัน? กดอีกครั้ง':'Replace current save? Tap again','แทนที่เซฟปัจจุบัน':'Replace current save',
  'โค้ดเซฟไม่ถูกต้อง':'Invalid save code','นำเข้าเซฟเรียบร้อย':'Save imported',
  'เลเวลอัป':'level up','ดีสุด':'best','ระหว่างที่ไม่อยู่':'While you were away','นาที':'min','ได้ผลตอบแทน':'You earn','ของตอนเล่นอยู่':'of your active rate',
- 'ตัว':'','วิ':'s','/วิ':'/s','ดาเมจ/วิ':'DPS'
+ 'ตัว':'','วิ':'s','/วิ':'/s','ดาเมจ/วิ':'DPS',
+ // battle team
+ 'ส่งตัวละครลงสนามได้':'Send heroes to the field:','ทีมละ':'teams of','ทุกตัวตีพร้อมกัน':'all attack together','จัดทีมได้ในแท็บตัวละคร':'set the team in the Heroes tab','สกิลของตัวที่':'skills of hero','ในทีม':'in the team',
+ 'ทีมตอนนี้':'Your team','ทีมต่อสู้':'Battle team','หน้า':'Front','กลาง':'Middle','หลัง':'Back','แตะตัวละครด้านล่าง':'tap a hero below','พลังทีม':'Team power',
+ 'ตัวหน้าโดนมอนตีก่อน':'the front hero is hit first','ตัวในทีมได้':'team members get','จัดทีมอัตโนมัติ':'Auto team','อยู่ในทีม':'In team','ใส่ทีม':'Put in team',
+ 'ออกจากทีม':'Leave team','คริ':'Crit','ทั้งทีม':'whole team','รวม':'total','จัดทีมที่แข็งที่สุดแล้ว':'Strongest team set',
 };
 
 // ---- English names for names built at runtime from data.js ----

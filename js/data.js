@@ -19,7 +19,7 @@ var KHUE={slime:120,bat:270,goblin:95,skeleton:45,ghost:190,golem:25};
 var RN=['N','R','SR','SSR','UR'],RCOL=['#9aa4c4','#5fd0ff','#b57cff','#ffb84d','#ff5a7a'];
 var RSCALE=[1,1.25,1.6,2.1,3.0],RW=[45,30,17,6.5,1.5];
 var ROLE={tank:[.85,1.35,.9],dps:[1.2,.85,1.05],spd:[1.0,.85,1.3],mage:[1.3,.8,.9],sup:[.85,1.2,1.0],bal:[1,1,1]};
-var UNLOCK=[1,12,30],KEYS=['Q','W','E'];
+var UNLOCK=[1,12,30],KEYS=['Q','W','E','A','S','D','Z','X','C']; // 3 skills per team slot
 var STYLE={blade:'swing',dagger:'swing',axe:'swing',hammer:'swing',scythe:'swing',wrench:'swing',spear:'thrust',trident:'thrust',fist:'thrust',staff:'cast',orb:'cast',tome:'cast',hourglass:'cast',lute:'cast',bow:'shoot',gun:'shoot'};
 var SPEC={hp:{n:'HP',v:.3},crit:{n:'คริติคอล',v:.05},spd:{n:'ความเร็วฟัน',v:.12},gold:{n:'ทองที่ได้',v:.25},skill:{n:'ดาเมจสกิล',v:.3}};
 var BUFFN={atk:'พลังโจมตี',spd:'ความเร็วฟัน',crit:'โอกาสคริติคอล',cdmg:'ความแรงคริติคอล'};
