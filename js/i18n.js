@@ -285,6 +285,7 @@ var EN={
  'ส่งตัวละครลงสนามได้':'Send heroes to the field:','ทีมละ':'teams of','ทุกตัวตีพร้อมกัน':'all attack together','จัดทีมได้ในแท็บตัวละคร':'set the team in the Heroes tab','สกิลของตัวที่':'skills of hero','ในทีม':'in the team',
  'อุปกรณ์ของ':'Gear of','ทีมตอนนี้':'Your team','ทีมต่อสู้':'Battle team','หน้า':'Front','กลาง':'Middle','หลัง':'Back','แตะตัวละครด้านล่าง':'tap a hero below','พลังทีม':'Team power',
  // hero classes / flying monsters
+ 'ค่าเริ่มต้น':'Default','พลัง':'Power','ทั้งหมด':'All','เรียง':'Sort','ไม่มีตัวละครที่ตรงกับตัวกรอง':'No heroes match the filter',
  'แท้งค์':'Tank','ประชิด':'Melee','ระยะไกล':'Ranged','ซัพพอร์ต':'Support','บัฟเฟอร์':'Buffer','ควบคุม':'Control','สาย':'Class',
  'มอนจะตีแท้งค์ก่อนเสมอ':'Monsters always hit the tank first','รับดาเมจ':'damage taken','ฟันปกติดูดเลือด':'basic attacks lifesteal',
  'อยู่แถวหลัง':'From the back row','ไม่ใช่ตัวที่โดนตี':'not the one being hit','ตีมอนบินแรงขึ้น':'flying monsters take more',

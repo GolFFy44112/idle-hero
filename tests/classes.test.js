@@ -109,3 +109,19 @@ test('stage info flags flying monsters', () => {
   assert.ok(I.fly && I.mons.some((m) => m.fly));
   assert.ok(!g.stageInfo(1).fly);
 });
+
+test('rosterList filters by class and element and sorts owned heroes first', () => {
+  const g = loadGame();
+  const tanks = g.rosterList({ cls: 'tank', el: -1 });
+  assert.ok(tanks.length > 0 && tanks.every((i) => g.HEROES[i].cls === 'tank'));
+  const fire = g.rosterList({ cls: '', el: 0 });
+  assert.ok(fire.length > 0 && fire.every((i) => g.HEROES[i].el === 0));
+  assert.strictEqual(g.rosterList({}).length, 30);
+  own(g, 28); g.S.heroes[28].lv = 50; own(g, 5); g.S.heroes[5].lv = 20;
+  const byLv = g.rosterList({ sort: 'lv' });
+  assert.deepStrictEqual(g.plain(byLv.slice(0, 3)), [28, 5, 0]);
+  const byRar = g.rosterList({ sort: 'rar' });
+  assert.strictEqual(byRar[0], 28);
+  assert.ok(g.S.heroes[byRar[2]]); // owned before locked
+  assert.ok(!g.S.heroes[byRar[3]]);
+});
