@@ -286,6 +286,64 @@ function cbSprite(hd,pose,f,front){
   return (hd._cb[key]={c:cbLight(pxCanvas(r.g,cbPal(hd),'#16121f')),hand:r.hand});
 }
 
+
+// ---- star-level effects (1..5 stars): stacked on top of the rarity effects, richer at each star ----
+var STAR_GOLD=['#fffbe0','#ffe680','#ffc23d','#c9761a'];
+function cbStar5(x,y,S,c0,c1){ // tiny pixel star (plus + diagonal tips)
+  x=Math.round(x);y=Math.round(y);ctx.fillStyle=c1;ctx.fillRect(x-S*1.5,y-S/2,S*3,S);ctx.fillRect(x-S/2,y-S*1.5,S,S*3);
+  ctx.fillStyle=c0;ctx.fillRect(x-S/2,y-S/2,S,S);
+}
+function cbSil(c,col){ // solid-colour silhouette of a sprite canvas, cached on it
+  c._sil=c._sil||{};if(c._sil[col])return c._sil[col];
+  var o=document.createElement('canvas');o.width=c.width;o.height=c.height;var g=o.getContext('2d');
+  g.drawImage(c,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,o.width,o.height);
+  return (c._sil[col]=o);
+}
+function cbStarBack(st,t,S,sp,ox,oy){
+  if(st<3)return;
+  var i,u,x,y;
+  // 3+: light streaks rising from the ground
+  var n=st===3?4:st===4?6:8;
+  for(i=0;i<n;i++){u=(t*(.7+st*.1)+i/n)%1;x=Math.round(((i*37)%21-10)*S);y=Math.round(-u*30*S);
+    ctx.globalAlpha=.85*Math.sin(u*Math.PI);ctx.fillStyle=i%2?STAR_GOLD[1]:STAR_GOLD[0];ctx.fillRect(x,y-S*(3+st),S,S*(3+st));}
+  ctx.globalAlpha=1;
+  // 3+: glowing gold disc under the feet
+  var gd=ctx.createRadialGradient(0,0,1,0,0,12*S);gd.addColorStop(0,'rgba(255,220,110,'+(.5+.1*Math.sin(t*4)+(st-3)*.1)+')');gd.addColorStop(1,'rgba(255,200,80,0)');
+  ctx.save();ctx.scale(1,.28);ctx.fillStyle=gd;ctx.beginPath();ctx.arc(0,0,12*S,0,6.3);ctx.fill();ctx.restore();
+  // 4+: back half of the orbiting stars
+  if(st>=4)cbOrbit(st,t,S,true);
+  // 5: golden flame outline around the body + halo pillar
+  if(st===4){var sl4=cbSil(sp.c,'#fff0a0');ctx.globalAlpha=.35+.2*Math.sin(t*5);ctx.drawImage(sl4,ox-S,oy,CBW*S,CBH*S);ctx.drawImage(sl4,ox+S,oy,CBW*S,CBH*S);ctx.drawImage(sl4,ox,oy-S,CBW*S,CBH*S);ctx.globalAlpha=1}
+  if(st>=5){
+    var g=ctx.createLinearGradient(0,-40*S,0,0);g.addColorStop(0,'rgba(255,214,90,0)');g.addColorStop(.6,'rgba(255,200,70,'+(.22+.08*Math.sin(t*3))+')');g.addColorStop(1,'rgba(255,240,170,.38)');
+    ctx.fillStyle=g;ctx.fillRect(-9*S,-40*S,18*S,40*S);
+    var sil=cbSil(sp.c,'#ffcf4a'),fl=Math.sin(t*9)>0?1:0;
+    ctx.globalAlpha=.75;
+    ctx.drawImage(sil,ox-S,oy-S*fl,CBW*S,CBH*S);ctx.drawImage(sil,ox+S,oy-S*fl,CBW*S,CBH*S);ctx.drawImage(sil,ox,oy-S*(1+fl),CBW*S,CBH*S);ctx.drawImage(sil,ox,oy+S,CBW*S,CBH*S);
+    ctx.globalAlpha=1;
+  }
+}
+function cbOrbit(st,t,S,back){
+  var n=st===4?3:5,cy=-14*S;
+  for(var i=0;i<n;i++){var a=t*2+i*6.283/n,z=Math.sin(a);if(back?z>0:z<=0)continue;
+    var x=Math.cos(a)*13*S,y=cy+z*3*S;ctx.globalAlpha=back?.6:1;cbStar5(x,y,Math.max(1,S*(back?.8:1.2)),'#fff',STAR_GOLD[2])}
+  ctx.globalAlpha=1;
+}
+function cbStarFront(st,t,S,top){
+  if(st<2)return;
+  var i;
+  // 2+: twinkling stars around the hero
+  var tw=st===2?3:st===3?4:6;
+  for(i=0;i<tw;i++){var ph=(t*1.3+i*.37)%1,x=((i*53)%25-12)*S,y=-(8+(i*29)%26)*S;if(ph>.6)continue;
+    ctx.globalAlpha=Math.sin(ph/.6*Math.PI);cbStar5(x,y,Math.max(1,S*.9),'#fff',st>=5?'hsl('+((t*90+i*80)%360)+',100%,75%)':STAR_GOLD[1])}
+  ctx.globalAlpha=1;
+  if(st>=4)cbOrbit(st,t,S,false);
+  // 5: star crown floating above the head
+  if(st>=5){var hy=top-4*S+Math.sin(t*2.5)*S;
+    for(i=0;i<5;i++){var a=t*1.2+i*1.2566,x2=Math.cos(a)*7*S,y2=hy+Math.sin(a)*1.6*S;ctx.globalAlpha=Math.sin(a)>0?1:.55;cbStar5(x2,y2,Math.max(1,S*.8),'#fff',STAR_GOLD[1])}
+    ctx.globalAlpha=1;}
+}
+
 function drawHeroModel(hd,o){
   var t=o.t,walking=!!o.walking,p=o.p===undefined?-1:o.p,wp=hd.wp,style=STYLE[wp.k],front=!!o.front;
   var S4=o.px||3;
@@ -304,10 +362,12 @@ function drawHeroModel(hd,o){
   var tier=dead?0:hd.r;
   pxTierBack(tier,t,S4,26*S4);
   if(tier>=2){ctx.shadowColor=tier===4?'hsl('+((t*120)%360)+',100%,65%)':RCOL[tier];ctx.shadowBlur=(tier===2?6:tier===3?10:14)+Math.sin(t*4)*3}
-  var sp=cbSprite(hd,pose,f,front),ox=-CBW*S4/2,oy=-CB_FOOT*S4;
+  var sp=cbSprite(hd,pose,f,front),ox=-CBW*S4/2,oy=-CB_FOOT*S4,st=dead?1:(o.star||1);
+  if(st>=3){ctx.save();ctx.shadowBlur=0;cbStarBack(st,t,S4,sp,ox,oy);ctx.restore()}
   ctx.drawImage(sp.c,ox,oy,CBW*S4,CBH*S4);
   ctx.shadowBlur=0;
   pxTierFront(tier,t,S4,26*S4);
+  cbStarFront(st,t,S4,oy+CBT*S4);
   if(pose===6&&p<.5&&!dead){ // dust kicked up by the lunge
     ctx.fillStyle='rgba(230,220,200,'+(.6*(1-(p-.3)/.2))+')';for(var di=0;di<4;di++){var dd=(p-.3)*90+di*6;ctx.fillRect(Math.round(-6*S4-dd-di*4),-4-di*3,S4,S4)}
   }
@@ -336,6 +396,7 @@ function drawHeroModel(hd,o){
   var W2=pxWeapon(wp,hd.pal.s),ws=S4*.85;
   ctx.save();ctx.translate(hx,hy);ctx.rotate(rot);
   if((o.sig||1)>=5){ctx.shadowColor=wp.c;ctx.shadowBlur=6+Math.min(o.sig,20)}
+  if(st>=4){ctx.shadowColor=st>=5?'#ffd24d':'#fff1b0';ctx.shadowBlur=Math.max(ctx.shadowBlur,(st>=5?14:8)+Math.sin(t*5)*3)}
   ctx.drawImage(W2.c,-(W2.x+.5)*ws,-(W2.y+.5)*ws,W2.c.width*ws,W2.c.height*ws);
   ctx.restore();
   if(o.shield){ctx.globalAlpha=.35+.1*Math.sin(t*6);ctx.fillStyle='#7fb2ff';ctx.beginPath();ctx.ellipse(0,-15*S4,11*S4,17*S4,0,0,6.3);ctx.fill();ctx.strokeStyle='#cfe3ff';ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1}
