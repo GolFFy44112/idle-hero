@@ -180,7 +180,7 @@ function portrait(i,locked){
   var rg=ctx.createRadialGradient(60,90,5,60,90,70);rg.addColorStop(0,RCOL[hd.r]+'55');rg.addColorStop(1,'transparent');ctx.fillStyle=rg;ctx.fillRect(0,0,120,150);
   if(locked&&'filter' in ctx)ctx.filter='brightness(0)';
   if(locked)ctx.globalAlpha=.55;
-  drawHeroModel(hd,{x:60,y:144,t:.4,sig:10,px:4});
+  drawHeroModel(hd,{x:60,y:144,t:.4,sig:10,px:3,front:true});
   ctx.filter='none';ctx.globalAlpha=1;
   ctx.fillStyle=RCOL[hd.r];ctx.font='700 11px sans-serif';ctx.textAlign='left';
   var url=c.toDataURL();ctx=save;portCache[key]=url;return url;
