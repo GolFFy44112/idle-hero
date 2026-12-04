@@ -8,9 +8,9 @@ var motes=[];for(var mi=0;mi<34;mi++)motes.push({x:Math.random()*W,y:Math.random
 function monStats(n){var b=isBoss(n);return {hp:14*Math.pow(1.2,n-1)*(b?5:1),atk:3*Math.pow(1.15,n-1)*(b?1.5:1),gold:3*Math.pow(1.17,n-1)*(b?4:1)}}
 function makeMonster(n){
   var z=zoneOf(n),b=isBoss(n),st=monStats(n);
-  var kind=b?KINDS[(z+3)%6]:KINDS[(z+(Math.random()<.5?0:1))%6];
-  return {kind:kind,boss:b,hue:KHUE[kind]+z*37,sc:b?1.55:1,hp:st.hp,max:st.hp,atk:st.atk,gold:st.gold,
-    name:(b?'ราชา':'')+KNAME[kind]+ZONES[z%7].adj,x:W+100,hurt:0,deadP:0,atkP:-1,seed:Math.random()*100,stun:0,dots:[],dotAcc:0,dotT:0,el:(Math.random()<.7?ZONE_EL[z%7]:Math.floor(Math.random()*6))};
+  var kind=zoneMon(z,b,Math.random());
+  return {kind:kind,boss:b,hue:0,sc:b?1.55:1,hp:st.hp,max:st.hp,atk:st.atk,gold:st.gold,
+    name:MNAME[kind],x:W+100,hurt:0,deadP:0,atkP:-1,seed:Math.random()*100,stun:0,dots:[],dotAcc:0,dotT:0,el:(Math.random()<.7?ZONE_EL[z%7]:Math.floor(Math.random()*6))};
 }
 function startWalk(){G.state='walk';G.stT=0;G.m=makeMonster(S.stage);G.hAnim=-1;G.q=[]}
 function heroMax(){return stats().hp}

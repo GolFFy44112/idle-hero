@@ -22,7 +22,7 @@ function monThumb(kind,hue,boss){
 }
 function monCard(kind,hue,name,boss,note){
   var src=monThumb(kind,hue,boss);
-  return '<div class="spmon'+(boss?' boss':'')+(note?' next':'')+'">'+(src?'<img src="'+src+'" alt="">':'<div class="smic">'+MONICON[kind]+'</div>')+'<div>'+(boss?'👑 ':'')+name+'</div>'+(note?'<small>'+note+'</small>':'')+'</div>';
+  return '<div class="spmon'+(boss?' boss':'')+(note?' next':'')+'">'+(src?'<img src="'+src+'" alt="">':'<div class="smic">'+(MONICON[kind]||'👾')+'</div>')+'<div>'+(boss?'👑 ':'')+name+'</div>'+(note?'<small>'+note+'</small>':'')+'</div>';
 }
 function zoneLabel(z){var c=Math.floor(z/7);return ZONES[z%7].n+(c?' '+['','II','III','IV','V','VI','VII','VIII','IX','X'][Math.min(c,9)]+(c>9?'+':''):'')}
 function openStageList(z){

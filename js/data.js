@@ -14,6 +14,11 @@ var ZONES=[
 ];
 var KINDS=['slime','bat','goblin','skeleton','ghost','golem'];
 var KNAME={slime:'สไลม์',bat:'ค้างคาว',goblin:'ก๊อบลิน',skeleton:'โครงกระดูก',ghost:'วิญญาณ',golem:'โกเลม'};
+// each zone has its own monsters (sprites in monsters.js): [monster A, monster B, boss] by zone index % 7
+var ZONE_MON=[['leafslime','shroom','treant'],['cavebat','spider','crysgolem'],['scorpion','cactus','pharaoh'],
+ ['imp','salamander','lavagolem'],['penguin','snowman','yeti'],['skull','spirit','lich'],['voideye','shade','voidlord']];
+var MNAME={leafslime:'สไลม์ใบไม้',shroom:'เห็ดพิษ',treant:'พฤกษายักษ์',cavebat:'ค้างคาวถ้ำ',spider:'แมงมุมคริสตัล',crysgolem:'โกเลมคริสตัล',scorpion:'แมงป่องทราย',cactus:'กระบองเพชรเดินได้',pharaoh:'มัมมี่ฟาโรห์',imp:'อิมป์เพลิง',salamander:'ซาลาแมนเดอร์',lavagolem:'โกเลมลาวา',penguin:'เพนกวินนักรบ',snowman:'มนุษย์หิมะ',yeti:'เยติ',skull:'โครงกระดูกนักดาบ',spirit:'วิญญาณพเนจร',lich:'ลิชผู้คุมสุสาน',voideye:'ดวงตามิติ',shade:'ปีศาจเงา',voidlord:'จอมมารมิติ'};
+function zoneMon(z,boss,r){var m=ZONE_MON[z%7];return boss?m[2]:m[r<.5?0:1]}
 var KHUE={slime:120,bat:270,goblin:95,skeleton:45,ghost:190,golem:25};
 
 var RN=['N','R','SR','SSR','UR'],RCOL=['#9aa4c4','#5fd0ff','#b57cff','#ffb84d','#ff5a7a'];

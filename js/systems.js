@@ -273,16 +273,16 @@ function heroDps(s){return s.atk*s.spd*(1+s.crit*(s.cd-1))}
 function heroPower(){var s=stats();return powerOf(heroDps(s),s.hp)}
 function stageInfo(n){
   var z=zoneOf(n),boss=isBoss(n),el=ZONE_EL[z%7],ms=monStats(n),s=stats(),adj=ZONES[z%7].adj;
-  var kinds=boss?[KINDS[(z+3)%6]]:[KINDS[z%6],KINDS[(z+1)%6]];
-  var mons=kinds.map(function(k){return {kind:k,hue:KHUE[k]+z*37,name:(boss?'ราชา':'')+KNAME[k]+adj,boss:boss}});
-  var bossN=Math.ceil(n/10)*10,bk=KINDS[(z+3)%6];
+  var zm=ZONE_MON[z%7],kinds=boss?[zm[2]]:[zm[0],zm[1]];
+  var mons=kinds.map(function(k){return {kind:k,hue:0,name:MNAME[k],boss:boss}});
+  var bossN=Math.ceil(n/10)*10,bk=ZONE_MON[zoneOf(bossN)%7][2];
   // recommended: kill one monster in ~8s (boss ~20s) and survive the hits taken meanwhile
   var T=boss?BOSS_KILL_T:STAGE_KILL_T,hitEvery=boss?1.3:1.5;
   var recDps=ms.hp/T,recHp=ms.atk*Math.ceil(T/hitEvery);
   var hel=HD().el,adv=elemMult(hel,el,0),inc=elemIn(el,hel);
   var rec=powerOf(recDps,recHp),eff=powerOf(heroDps(s)*adv*(boss?1+(s.boss||0):1),s.hp/inc),ratio=eff/rec;
   var firstBoss=boss&&n>S.bossGem;
-  return {n:n,zone:ZONES[z%7],el:el,boss:boss,mons:mons,bossN:bossN,bossName:'ราชา'+KNAME[bk]+adj,bossKind:bk,bossHue:KHUE[bk]+z*37,
+  return {n:n,zone:ZONES[z%7],el:el,boss:boss,mons:mons,bossN:bossN,bossName:MNAME[bk],bossKind:bk,bossHue:0,
     hp:ms.hp,atk:ms.atk,gold:ms.gold*s.gm,exp:expPerKillAt(n,boss),
     gems:boss?Math.round((8+(firstBoss?40+n:0))*(1+s.gem)):0,gemChance:boss?100:4,firstBoss:firstBoss,
     gearChance:boss?100:Math.round(12*(1+s.drop)),weapon:stageWeaponInfo(n),weaponChance:boss?25:4,
