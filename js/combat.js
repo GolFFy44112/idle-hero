@@ -5,24 +5,26 @@ var G={state:'walk',stT:0,tm:[],m:null,mDur:.38,mHit:false,mT:1,
 var parts=[];
 var motes=[];for(var mi=0;mi<34;mi++)motes.push({x:Math.random()*W,y:Math.random()*H,s:Math.random(),p:Math.random()*6});
 
-function monStats(n){var b=isBoss(n);return {hp:14*Math.pow(1.2,n-1)*(b?5:1),atk:3*Math.pow(1.15,n-1)*(b?1.5:1),gold:3*Math.pow(1.17,n-1)*(b?4:1)}}
+// teams of 3 hit ~3x harder: monsters ramp up to x2 HP / x1.3 ATK over the first 30 stages (solo early game stays easy)
+function teamScale(n){var r=Math.min(1,Math.max(0,n-1)/30);return {hp:1+r,atk:1+.3*r}}
+function monStats(n){var b=isBoss(n),ts=teamScale(n);return {hp:14*Math.pow(1.2,n-1)*(b?5:1)*ts.hp,atk:3*Math.pow(1.15,n-1)*(b?1.5:1)*ts.atk,gold:3*Math.pow(1.17,n-1)*(b?4:1)}}
 function makeMonster(n){
   var z=zoneOf(n),b=isBoss(n),st=monStats(n);
   var kind=zoneMon(z,b,Math.random());
   return {kind:kind,boss:b,hue:0,sc:b?1.55:1,hp:st.hp,max:st.hp,atk:st.atk,gold:st.gold,
-    name:MNAME[kind],x:W+100,hurt:0,deadP:0,atkP:-1,seed:Math.random()*100,stun:0,dots:[],dotAcc:0,dotT:0,el:(Math.random()<.7?ZONE_EL[z%7]:Math.floor(Math.random()*6))};
+    name:MNAME[kind],fly:!!FLY[kind],x:W+100,hurt:0,deadP:0,atkP:-1,seed:Math.random()*100,stun:0,dots:[],dotAcc:0,dotT:0,el:(Math.random()<.7?ZONE_EL[z%7]:Math.floor(Math.random()*6))};
 }
 function startWalk(){
   G.state='walk';G.stT=0;G.m=makeMonster(S.stage);G.q=[];
   // fallen team members get back up between monsters
-  G.tm.forEach(function(mb){mb.hAnim=-1;if(mb.dead){mb.dead=false;mb.deadT=0;mb.hp=heroMax(mb)*.3}});
+  G.tm.forEach(function(mb){mb.hAnim=-1;if(mb.dead){mb.dead=false;mb.deadT=0;mb.hp=heroMax(mb)*.3;markDirty()}});
 }
 function heroMax(mb){return stats(mb?mb.id:S.active).hp}
 
 // ---- team runtime: one entry per hero in S.team, front first ----
 // x positions on the canvas for slot 0 (front), 1, 2
 var TEAMX=[290,200,110],PETX=40;
-function mkMember(id,slot){return {id:id,slot:slot,x:TEAMX[slot],hp:stats(id).hp,hurt:0,hT:.25+slot*.18,hAnim:-1,hDur:.25,hHit:false,cds:[0,0,0],dead:false,deadT:0,cast:0,castMax:1}}
+function mkMember(id,slot){return {id:id,slot:slot,x:TEAMX[slot],hp:stats(id).hp,hurt:0,hT:.25+slot*.18,hAnim:-1,hDur:.25,hHit:false,cds:[0,0,0],dead:false,deadT:0,cast:0,castMax:1,supT:SUP_EVERY}}
 // rebuild G.tm from S.team; heroes that stay keep their HP and cooldowns
 function syncTeam(){
   var old={};G.tm.forEach(function(mb){old[mb.id]=mb});
@@ -30,9 +32,30 @@ function syncTeam(){
   if(G.state==='hdead'&&teamAlive().length)G.state='walk';
 }
 // whole team back to full HP, cooldowns and buffs cleared
-function resetTeam(){G.tm=[];syncTeam();G.buffs={};G.shield=null}
+function resetTeam(){G.tm=[];syncTeam();G.buffs={};G.shield=null;markDirty()}
 function teamAlive(){return G.tm.filter(function(mb){return !mb.dead})}
 function frontMember(){for(var i=0;i<G.tm.length;i++)if(!G.tm[i].dead)return G.tm[i];return null}
+// the member the monster attacks: a standing tank (front-most) taunts, else the front-most standing member
+function aggroMember(){for(var i=0;i<G.tm.length;i++)if(!G.tm[i].dead&&HEROES[G.tm[i].id].cls==='tank')return G.tm[i];return frontMember()}
+function ctrlUp(){return teamClsCount('ctrl',true)>0}
+// class + flying modifiers on damage hero `hid` deals to monster m
+function clsDmgMul(hid,m){
+  var c=HEROES[hid].cls,k=1;
+  if(c==='melee')k*=1.15;
+  if(c==='ranged'){var ag=aggroMember();if(!ag||ag.id!==+hid)k*=1.25}
+  if(ctrlUp())k*=1.1;
+  if(m&&m.fly){if(heroReach(hid)==='melee')k*=FLY_MELEE;if(c==='ranged')k*=1+FLY_RANGED}
+  return k;
+}
+var SUP_EVERY=8,SUP_HEAL=.12;
+// support passive: heal the standing member with the lowest HP ratio
+function supPulse(mb){
+  var low=null,lr=1;G.tm.forEach(function(o){if(o.dead)return;var r=o.hp/heroMax(o);if(r<lr){lr=r;low=o}});
+  if(!low||lr>=.98)return false;
+  var h=heroMax(low)*SUP_HEAL;healMember(low,h);addText(low.x,GY-130,'+'+fmt(h),'#5df2a0',18);
+  for(var k=0;k<6;k++)parts.push({t:'plus',x:low.x+(Math.random()*40-20),y:GY-20,vx:0,vy:-50-Math.random()*40,life:0,max:.8,size:9+Math.random()*5});
+  return true;
+}
 function memberOf(id){for(var i=0;i<G.tm.length;i++)if(G.tm[i].id===+id)return G.tm[i];return null}
 function healMember(mb,h){if(mb.dead)return 0;var mx=heroMax(mb),b=mb.hp;mb.hp=Math.min(mx,mb.hp+h);return mb.hp-b}
 // heal every standing member by frac of their own max HP
@@ -62,9 +85,10 @@ function dealDamage(base,kind,opt){
   var m=G.m;if(!m||G.state!=='fight')return 0;
   var hid=opt&&opt.id!==undefined?opt.id:S.active;
   var s=stats(hid),crit=Math.random()<s.crit;
-  var d=base*(0.9+Math.random()*0.2)*(crit?s.cd:1)*elemMult(HEROES[hid].el,m.el,s.elem)*(m.boss?1+s.boss:1);
+  var d=base*(0.9+Math.random()*0.2)*(crit?s.cd:1)*elemMult(HEROES[hid].el,m.el,s.elem)*(m.boss?1+s.boss:1)*clsDmgMul(hid,m);
   if(opt&&opt.ex&&m.hp<m.max*.3)d*=opt.ex;
   var col=crit?'#ffd24d':(kind==='skill'?'#9fe6ff':'#ffffff');
+  if(m.fly&&heroReach(hid)==='melee'&&!crit)col='#9aa4c4'; // grey: melee barely reaches a flyer
   G.shake=Math.max(G.shake,crit?5:(kind==='skill'?6:2));
   return dealRaw(d,col,crit?26:(kind==='skill'?23:18),crit);
 }
@@ -118,11 +142,12 @@ function heroHurt(d,mb){
   if(G.god)return; // dev panel
   mb=mb||frontMember();if(!mb)return;
   if(G.shield&&G.shield.v>0){var ab=Math.min(G.shield.v,d);G.shield.v-=ab;d-=ab;if(G.shield.v<=0)G.shield=null;addText(mb.x+20,GY-115,'🛡️','#9fc6ff',16)}
+  if(HEROES[mb.id].cls==='tank')d*=.7;
   if(d<=0)return;
   mb.hp-=d;mb.hurt=1;fxCall('hurt',mb.x);
   addText(mb.x,GY-130,'-'+fmt(d),'#ff6b8a',20);
   spark(mb.x+8,GY-60,'#ff6b8a',6,150);G.shake=Math.max(G.shake,3);
-  if(mb.hp<=0){mb.hp=0;mb.dead=true;mb.deadT=0;mb.hAnim=-1;
+  if(mb.hp<=0){mb.hp=0;mb.dead=true;mb.deadT=0;mb.hAnim=-1;markDirty();
     if(!teamAlive().length){G.state='hdead';G.stT=0;G.q=[];toast('💀 พ่ายแพ้… กำลังถอยกลับ');if(G.mode==='dungeon')dungeonEnd(false,true)}
     else addText(mb.x,GY-150,'💀','#ff6b8a',20,-30)}
 }
@@ -142,15 +167,15 @@ function castSkill(i,slot){
   var off=skillOffensive(e);
   if(off&&G.state!=='fight')return false;
   if(!off&&G.state!=='fight'&&G.state!=='walk')return false;
-  var lv=hs.sk[i],pw=1+0.15*(lv-1),s=stats(hid),m=G.m,X=mb.x;
+  var lv=hs.sk[i],pw=1+0.15*(lv-1),s=stats(hid),m=G.m,X=mb.x,cl=hd.cls,hpw=pw*(cl==='sup'?1.3:1);
   mb.cds[i]=sd.cd;track('casts',1);mb.hAnim=0;mb.hDur=.34;mb.hHit=true;
   G.banner=sd.n;G.bannerT=1.1;G.bannerCol=sd.col;
   if(i===2){G.flash=.35;G.shake=Math.max(G.shake,6)}
   fxCall('cast',i,sd,hd,e,off,mb);
   // team effects: heal everyone standing, shield and buffs are shared by the team
-  if(e.hl){healTeam(e.hl*pw,true);for(var k=0;k<14;k++)parts.push({t:'plus',x:X+(Math.random()*60-30),y:GY-10,vx:0,vy:-60-Math.random()*60,life:0,max:.9,size:10+Math.random()*6})}
-  if(e.sh){G.shield={v:s.hp*e.sh*pw,t:e.sht||6}}
-  if(e.b){G.buffs[e.b]={v:e.bv*pw,t:e.bt||8};markDirty()}
+  if(e.hl){healTeam(e.hl*hpw,true);for(var k=0;k<14;k++)parts.push({t:'plus',x:X+(Math.random()*60-30),y:GY-10,vx:0,vy:-60-Math.random()*60,life:0,max:.9,size:10+Math.random()*6})}
+  if(e.sh){G.shield={v:s.hp*e.sh*hpw,t:e.sht||6}}
+  if(e.b){G.buffs[e.b]={v:e.bv*pw*(cl==='buff'?1.25:1),t:(e.bt||8)*(cl==='buff'?1.5:1)};markDirty()}
   if(!off||sd.fx==='aura'){skfx({k:'aura',x:X,col:sd.col,max:.9})}
   if(e.gd&&m&&G.state==='fight'){var gg=m.gold*s.gm*e.gd*pw;S.gold+=gg;G.gainWin+=gg;addText(m.x,GY-150,'+'+fmt(gg)+' 🪙','#ffd24d',20)}
   if(!off)return true;
@@ -170,7 +195,7 @@ function castSkill(i,slot){
     sched(delay,function(){
       if(!mAlive(mm))return;
       if(k===0){
-        if(e.st){mm.stun=Math.max(mm.stun,e.st*(1+0.05*(lv-1))*(mm.boss?.5:1))}
+        if(e.st){mm.stun=Math.max(mm.stun,e.st*(1+0.05*(lv-1))*(mm.boss?.5:1)*(cl==='ctrl'?1.4:1))}
         if(e.dot){var sk=stats(hid);mm.dots.push({dps:sk.atk*e.dot*pw*sk.skill/(e.dt||5),t:e.dt||5,col:sd.col})}
       }
       if(dmgMul>0){
@@ -214,6 +239,7 @@ function update(dt){
     for(var c=0;c<3;c++)mb.cds[c]=Math.max(0,mb.cds[c]-dt*(1+s.cdr));
     mb.hurt=Math.max(0,mb.hurt-dt*4);mb.cast=Math.max(0,mb.cast-dt);
     if(mb.dead){mb.deadT+=dt;return}
+    if(HEROES[mb.id].cls==='sup'&&(G.state==='fight'||G.state==='walk')){mb.supT=(mb.supT===undefined?SUP_EVERY:mb.supT)-dt;if(mb.supT<=0){mb.supT=supPulse(mb)?SUP_EVERY:1}}
     if(mb.hp>mx)mb.hp=mx;
     mb.hp=Math.min(mx,mb.hp+mx*(heal+s.regen)*dt);
   });
@@ -248,7 +274,7 @@ function update(dt){
         if(p>=.5&&!mb.hHit){mb.hHit=true;
           if(typeof SKFX!=='undefined')SKFX.basic(style,hd,G.m,mb.x);
           else if(style==='shoot'||style==='cast'){fxAdd({k:'proj',x:mb.x+52,y:GY-72,x2:G.m.x-10,y2:GY-55,max:.16,col:hd.wp.c,small:true,arrow:hd.wp.k==='bow'})}
-          var bd=dealDamage(hs2.atk,'basic',{id:mb.id});if(bd>0&&hs2.ls>0&&G.state==='fight')healMember(mb,bd*hs2.ls)}
+          var bd=dealDamage(hs2.atk,'basic',{id:mb.id}),ls=hs2.ls+(hd.cls==='melee'?.08:0);if(bd>0&&ls>0&&G.state==='fight')healMember(mb,bd*ls)}
         if(p>=1)mb.hAnim=-1;
       }
     }
@@ -257,7 +283,7 @@ function update(dt){
       // dots
       if(m.dots.length){
         for(var di=m.dots.length-1;di>=0;di--){var dd=m.dots[di];m.dotAcc+=dd.dps*Math.min(dt,dd.t);dd.t-=dt;if(dd.t<=0)m.dots.splice(di,1)}
-        m.dotT+=dt;if(m.dotT>=.5&&m.dotAcc>0){var da=m.dotAcc;m.dotAcc=0;m.dotT=0;dealRaw(da,'#ff9a6a',16,false)}
+        m.dotT+=dt;if(m.dotT>=.5&&m.dotAcc>0){var da=m.dotAcc*(ctrlUp()?1.1:1);m.dotAcc=0;m.dotT=0;dealRaw(da,'#ff9a6a',16,false)}
       }
     }
     if(G.state==='fight'&&G.m){
@@ -267,7 +293,7 @@ function update(dt){
         G.mT-=dt;
         if(G.mT<=0&&m.atkP<0){m.atkP=0;G.mHit=false;G.mT=m.boss?1.3:1.5}
         if(m.atkP>=0){m.atkP+=dt/G.mDur;
-          if(m.atkP>=.5&&!G.mHit){G.mHit=true;var tg=frontMember();if(tg)heroHurt(m.atk*elemIn(m.el,HEROES[tg.id].el),tg)}
+          if(m.atkP>=.5&&!G.mHit){G.mHit=true;var tg=aggroMember();if(tg)heroHurt(m.atk*elemIn(m.el,HEROES[tg.id].el)*(ctrlUp()?.85:1),tg)}
           if(m.atkP>=1)m.atkP=-1}
       }
     }

@@ -22,7 +22,7 @@ function monThumb(kind,hue,boss){
 }
 function monCard(kind,hue,name,boss,note){
   var src=monThumb(kind,hue,boss);
-  return '<div class="spmon'+(boss?' boss':'')+(note?' next':'')+'">'+(src?'<img src="'+src+'" alt="">':'<div class="smic">'+(MONICON[kind]||'👾')+'</div>')+'<div>'+(boss?'👑 ':'')+name+'</div>'+(note?'<small>'+note+'</small>':'')+'</div>';
+  return '<div class="spmon'+(boss?' boss':'')+(note?' next':'')+'">'+(src?'<img src="'+src+'" alt="">':'<div class="smic">'+(MONICON[kind]||'👾')+'</div>')+'<div>'+(boss?'👑 ':'')+(FLY[kind]?'🪽 ':'')+name+'</div>'+(note?'<small>'+note+'</small>':'')+'</div>';
 }
 function zoneLabel(z){var c=Math.floor(z/7);return ZONES[z%7].n+(c?' '+['','II','III','IV','V','VI','VII','VIII','IX','X'][Math.min(c,9)]+(c>9?'+':''):'')}
 function openStageList(z){
@@ -58,7 +58,7 @@ function openStagePop(n,fromList){
   h+='<div class="spsec"><h4>'+(I.boss?'👑 บอสประจำด่าน':'👾 มอนที่จะเจอ')+'</h4><div class="spmons">'+
     I.mons.map(function(m){return monCard(m.kind,m.hue,m.name,m.boss)}).join('')+
     (I.boss?'':monCard(I.bossKind,I.bossHue,I.bossName,true,'รออยู่ที่ด่าน '+I.bossN))+
-    '</div><div class="spgrid"><div>❤️ HP มอน<b>'+fmt(I.hp)+'</b></div><div>⚔️ พลังโจมตีมอน<b>'+fmt(I.atk)+'</b></div>'+
+    '</div>'+(I.fly?'<div class="spfly'+(I.teamRanged?'':' warn')+'">🪽 มีมอนบิน: ตัวตีใกล้ทำดาเมจได้แค่ครึ่งเดียว'+(I.teamRanged?' · ทีมคุณมีตัวตีไกลแล้ว 👍':' · ⚠️ ทีมคุณยังไม่มีตัวตีไกล')+'</div>':'')+'<div class="spgrid"><div>❤️ HP มอน<b>'+fmt(I.hp)+'</b></div><div>⚔️ พลังโจมตีมอน<b>'+fmt(I.atk)+'</b></div>'+
     '<div>🔥 ธาตุ<b>'+ze.ic+' '+ze.n+' (70%)</b></div><div>⚖️ ธาตุของคุณ<b>'+(I.adv>1?'<span class="up2">▲ ได้เปรียบ</span>':(I.adv<1?'<span class="dn">▼ เสียเปรียบ</span>':'เท่ากัน'))+'</b></div></div></div>';
   // rewards
   var w=I.weapon;

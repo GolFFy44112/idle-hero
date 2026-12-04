@@ -19,19 +19,22 @@ test('monster stats scale per stage, bosses every 10th', () => {
   const g = loadGame();
   const s1 = g.monStats(1), s2 = g.monStats(2), b = g.monStats(10);
   assert.deepStrictEqual(g.plain(s1), { hp: 14, atk: 3, gold: 3 });
-  close(s2.hp, 14 * 1.2);
+  // team scaling ramps from x1 at stage 1 to x2 HP / x1.3 ATK at stage 31
+  close(s2.hp, 14 * 1.2 * (1 + 1 / 30));
   assert.ok(g.isBoss(10) && !g.isBoss(9));
-  close(b.hp, 14 * Math.pow(1.2, 9) * 5);
-  close(b.atk, 3 * Math.pow(1.15, 9) * 1.5);
+  close(b.hp, 14 * Math.pow(1.2, 9) * 5 * (1 + 9 / 30));
+  close(b.atk, 3 * Math.pow(1.15, 9) * 1.5 * (1 + 0.3 * 9 / 30));
+  close(g.monStats(31).hp, 14 * Math.pow(1.2, 30) * 2);
+  close(g.monStats(60).atk, 3 * Math.pow(1.15, 59) * 1.5 * 1.3);
   close(b.gold, 3 * Math.pow(1.17, 9) * 4);
 });
 
 test('fresh hero stats match the formulas', () => {
   const g = loadGame();
   const s = g.stats();
-  // hero 0: N tank, rarity scale 1, role [.85,1.35,.9], lv1, star1, sig1 (+15% atk)
+  // hero 0: N tank, rarity scale 1, class [.85,1.5,.9], lv1, star1, sig1 (+15% atk)
   close(s.atk, 5 * 0.85 * 1 * 1 * (1 + 0.15));
-  close(s.hp, 60 * 1.35);
+  close(s.hp, 60 * 1.5);
   close(s.crit, 0.05);
   close(s.cd, 1.8);
 });

@@ -18,12 +18,25 @@ var KNAME={slime:'สไลม์',bat:'ค้างคาว',goblin:'ก๊อ
 var ZONE_MON=[['leafslime','shroom','treant'],['cavebat','spider','crysgolem'],['scorpion','cactus','pharaoh'],
  ['imp','salamander','lavagolem'],['penguin','snowman','yeti'],['skull','spirit','lich'],['voideye','shade','voidlord']];
 var MNAME={leafslime:'สไลม์ใบไม้',shroom:'เห็ดพิษ',treant:'พฤกษายักษ์',cavebat:'ค้างคาวถ้ำ',spider:'แมงมุมคริสตัล',crysgolem:'โกเลมคริสตัล',scorpion:'แมงป่องทราย',cactus:'กระบองเพชรเดินได้',pharaoh:'มัมมี่ฟาโรห์',imp:'อิมป์เพลิง',salamander:'ซาลาแมนเดอร์',lavagolem:'โกเลมลาวา',penguin:'เพนกวินนักรบ',snowman:'มนุษย์หิมะ',yeti:'เยติ',skull:'โครงกระดูกนักดาบ',spirit:'วิญญาณพเนจร',lich:'ลิชผู้คุมสุสาน',voideye:'ดวงตามิติ',shade:'ปีศาจเงา',voidlord:'จอมมารมิติ'};
+// flying monsters: heroes with melee weapons (swing/thrust) only deal FLY_MELEE of their damage, ranged class +FLY_RANGED
+var FLY={cavebat:1,spirit:1,voideye:1},FLY_MELEE=.5,FLY_RANGED=.3;
+function heroReach(id){var st=STYLE[HEROES[id].wp.k];return st==='swing'||st==='thrust'?'melee':'ranged'}
 function zoneMon(z,boss,r){var m=ZONE_MON[z%7];return boss?m[2]:m[r<.5?0:1]}
 var KHUE={slime:120,bat:270,goblin:95,skeleton:45,ghost:190,golem:25};
 
 var RN=['N','R','SR','SSR','UR'],RCOL=['#9aa4c4','#5fd0ff','#b57cff','#ffb84d','#ff5a7a'];
 var RSCALE=[1,1.25,1.6,2.1,3.0],RW=[45,30,17,6.5,1.5];
-var ROLE={tank:[.85,1.35,.9],dps:[1.2,.85,1.05],spd:[1.0,.85,1.3],mage:[1.3,.8,.9],sup:[.85,1.2,1.0],bal:[1,1,1]};
+// ---- hero classes (สาย): base stat multipliers [atk, hp, spd] + a battle job (see combat.js) ----
+var CLS={
+ tank:{n:'แท้งค์',ic:'🛡️',c:'#7fb2ff',st:[.85,1.5,.9],d:'มอนจะตีแท้งค์ก่อนเสมอ · รับดาเมจ -30%'},
+ melee:{n:'ประชิด',ic:'⚔️',c:'#ff8a5c',st:[1.2,.95,1.05],d:'ดาเมจ +15% · ฟันปกติดูดเลือด 8%'},
+ ranged:{n:'ระยะไกล',ic:'🏹',c:'#ffd24d',st:[1.25,.8,1.05],d:'อยู่แถวหลัง (ไม่ใช่ตัวที่โดนตี) ดาเมจ +25% · ตีมอนบินแรงขึ้น 30%'},
+ sup:{n:'ซัพพอร์ต',ic:'💚',c:'#5df2a0',st:[.85,1.2,1.0],d:'ฮีลเพื่อนที่เลือดน้อยสุด 12% ทุก 8 วิ · สกิลฮีล/โล่ +30%'},
+ buff:{n:'บัฟเฟอร์',ic:'✨',c:'#ffb3f0',st:[.9,1.1,1.0],d:'ทั้งทีมพลังโจมตี +15% · บัฟจากสกิลแรงขึ้น 25% นานขึ้น 50%'},
+ ctrl:{n:'ควบคุม',ic:'🌀',c:'#b57cff',st:[1.1,.95,.95],d:'มอนตีเบาลง 15% และโดนแรงขึ้น 10% · สตันนานขึ้น 40%'}
+};
+var CLS_ORDER=['tank','melee','ranged','sup','buff','ctrl'];
+var TEAM_SYN={n:3,atk:.1,hp:.1}; // 3 different classes in the team: +10% ATK/HP to everyone
 var UNLOCK=[1,12,30],KEYS=['Q','W','E','A','S','D','Z','X','C']; // 3 skills per team slot
 var STYLE={blade:'swing',dagger:'swing',axe:'swing',hammer:'swing',scythe:'swing',wrench:'swing',spear:'thrust',trident:'thrust',fist:'thrust',staff:'cast',orb:'cast',tome:'cast',hourglass:'cast',lute:'cast',bow:'shoot',gun:'shoot'};
 var SPEC={hp:{n:'HP',v:.3},crit:{n:'คริติคอล',v:.05},spd:{n:'ความเร็วฟัน',v:.12},gold:{n:'ทองที่ได้',v:.25},skill:{n:'ดาเมจสกิล',v:.3}};
@@ -33,69 +46,69 @@ function K(n,ic,cd,fx,col,e){return {n:n,ic:ic,cd:cd,fx:fx,col:col,e:e}}
 function P(a,b,c,h){return {a:a,b:b,c:c,h:h,s:'#f3cca4'}}
 var HEROES=[
 // ---- N ----
-{n:'ไลโอเนล',c:'อัศวินฝึกหัด',r:0,role:'tank',wp:{k:'blade',c:'#d4dbe8',len:54},sig:{n:'ดาบเหล็กกล้าไลโอเนล',sp:'hp'},pal:P('#7b97ee','#4560c4','#c4344f','#b8c2dd'),head:'helm',cape:true,
+{n:'ไลโอเนล',c:'อัศวินฝึกหัด',r:0,wp:{k:'blade',c:'#d4dbe8',len:54},sig:{n:'ดาบเหล็กกล้าไลโอเนล',sp:'hp'},pal:P('#7b97ee','#4560c4','#c4344f','#b8c2dd'),head:'helm',cape:true,
  sk:[K('ฟันกวาด','🗡️',6,'slash','#cfe8ff',{d:2.2}),K('ตั้งการ์ด','🛡️',14,'aura','#7fb2ff',{sh:.3,sht:6}),K('ฟันสะท้านฟ้า','💥',24,'burst','#ffd24d',{d:5,st:1.5})]},
-{n:'มิรา',c:'นักธนูป่า',r:0,role:'spd',wp:{k:'bow',c:'#a8742f'},sig:{n:'ธนูพฤกษามิรา',sp:'crit'},pal:P('#4f9a5a','#2f6b3b','#7a4d2a','#2f6b3b'),head:'hood',cape:true,
+{n:'มิรา',c:'นักธนูป่า',r:0,wp:{k:'bow',c:'#a8742f'},sig:{n:'ธนูพฤกษามิรา',sp:'crit'},pal:P('#4f9a5a','#2f6b3b','#7a4d2a','#2f6b3b'),head:'hood',cape:true,
  sk:[K('ยิงเร็ว','🏹',5,'proj','#c9e8a0',{d:.9,h:3}),K('ลูกศรพิษ','☠️',13,'proj','#7bd35a',{d:1,dot:3,dt:6}),K('ห่าฝนลูกศร','🌧️',24,'rain','#c9e8a0',{d:1.1,h:8})]},
-{n:'โทรีน',c:'นักรบขวาน',r:0,role:'dps',wp:{k:'axe',c:'#b9c1d6'},sig:{n:'ขวานคลั่งโทรีน',sp:'spd'},pal:P('#a8623a','#6e3d22','#8a2f2f','#d98c3a'),head:'band',cape:false,
+{n:'โทรีน',c:'นักรบขวาน',r:0,wp:{k:'axe',c:'#b9c1d6'},sig:{n:'ขวานคลั่งโทรีน',sp:'spd'},pal:P('#a8623a','#6e3d22','#8a2f2f','#d98c3a'),head:'band',cape:false,
  sk:[K('ผ่ากะโหลก','🪓',6,'slash','#ffb36b',{d:2.6}),K('คำรามกึกก้อง','🗣️',15,'aura','#ff6b4a',{b:'atk',bv:.5,bt:8}),K('พายุขวาน','🌀',25,'slash','#ffb36b',{d:1.3,h:5})]},
-{n:'เอลา',c:'นักบวชฝึกหัด',r:0,role:'sup',wp:{k:'hammer',v:'mace',c:'#ffe9a0'},sig:{n:'คทาแสงเอลา',sp:'hp'},pal:P('#f2f2fa','#c9cde0','#7fb2ff','#8b5a2b'),head:'hair',cape:true,
+{n:'เอลา',c:'นักบวชฝึกหัด',r:0,wp:{k:'hammer',v:'mace',c:'#ffe9a0'},sig:{n:'คทาแสงเอลา',sp:'hp'},pal:P('#f2f2fa','#c9cde0','#7fb2ff','#8b5a2b'),head:'hair',cape:true,
  sk:[K('ตีแสง','✨',6,'proj','#fff3b0',{d:1.8}),K('แสงรักษา','💚',13,'aura','#5df2a0',{hl:.35}),K('พรศักดิ์สิทธิ์','🙏',26,'aura','#fff3b0',{sh:.4,sht:8,hl:.2})]},
-{n:'เคน',c:'นักเลงหมัด',r:0,role:'dps',wp:{k:'fist',c:'#e0b86b'},sig:{n:'ถุงมือเหล็กเคน',sp:'crit'},pal:P('#d65a3a','#8a2f1c','#ffd24d','#2a2a35'),head:'band',cape:false,
+{n:'เคน',c:'นักเลงหมัด',r:0,wp:{k:'fist',c:'#e0b86b'},sig:{n:'ถุงมือเหล็กเคน',sp:'crit'},pal:P('#d65a3a','#8a2f1c','#ffd24d','#2a2a35'),head:'band',cape:false,
  sk:[K('หมัดคู่','👊',5,'slash','#ffd7a0',{d:.9,h:2}),K('ตั้งท่าลมหมัด','🥋',14,'aura','#ffd24d',{b:'spd',bv:.5,bt:8}),K('หมัดมังกร','🐉',24,'burst','#ff9a3a',{d:6})]},
-{n:'พิม',c:'นักเวทฝึกหัด',r:0,role:'mage',wp:{k:'staff',v:'orb',c:'#ff7a3a'},sig:{n:'คทาไฟพิม',sp:'skill'},pal:P('#8a6fe0','#5a46b0','#ffd24d','#7a4fd0'),head:'witch',robe:true,cape:false,
+{n:'พิม',c:'นักเวทฝึกหัด',r:0,wp:{k:'staff',v:'orb',c:'#ff7a3a'},sig:{n:'คทาไฟพิม',sp:'skill'},pal:P('#8a6fe0','#5a46b0','#ffd24d','#7a4fd0'),head:'witch',robe:true,cape:false,
  sk:[K('ลูกไฟ','🔥',6,'proj','#ff7a3a',{d:2.3}),K('ประกายเวท','✨',13,'proj','#ffd24d',{d:.8,h:4}),K('ระเบิดมานา','💫',25,'burst','#a98bff',{d:6.5})]},
 // ---- R ----
-{n:'ซีรัส',c:'นักฆ่ามีดสั้น',r:1,role:'spd',wp:{k:'dagger',c:'#c8d0e0',len:30},sig:{n:'มีดพิษซีรัส',sp:'crit'},pal:P('#3a3f56','#22253a','#7a2f4f','#c8c8d8'),head:'mask',cape:true,
+{n:'ซีรัส',c:'นักฆ่ามีดสั้น',r:1,wp:{k:'dagger',c:'#c8d0e0',len:30},sig:{n:'มีดพิษซีรัส',sp:'crit'},pal:P('#3a3f56','#22253a','#7a2f4f','#c8c8d8'),head:'mask',cape:true,
  sk:[K('แทงทะลวง','🗡️',5,'slash','#c8d0e0',{d:1.4,h:2}),K('ม่านควัน','💨',14,'aura','#9aa4c4',{b:'crit',bv:.35,bt:8}),K('พิฆาตเงียบ','☠️',22,'slash','#ff4a5e',{d:4,ex:2.5})]},
-{n:'ฟรายา',c:'จอมเวทน้ำแข็ง',r:1,role:'mage',wp:{k:'staff',v:'crystal',c:'#8fe0ff'},sig:{n:'คทาน้ำแข็งนิรันดร์',sp:'skill'},pal:P('#bfe6ff','#7fb4de','#4a7fd0','#e8f6ff'),head:'hair',robe:true,cape:false,
+{n:'ฟรายา',c:'จอมเวทน้ำแข็ง',r:1,wp:{k:'staff',v:'crystal',c:'#8fe0ff'},sig:{n:'คทาน้ำแข็งนิรันดร์',sp:'skill'},pal:P('#bfe6ff','#7fb4de','#4a7fd0','#e8f6ff'),head:'hair',robe:true,cape:false,
  sk:[K('ศรน้ำแข็ง','❄️',6,'proj','#8fe0ff',{d:2.2,st:.8}),K('พายุหิมะ','🌨️',14,'rain','#e8f6ff',{d:.9,h:6,dot:1.5,dt:5}),K('ยุคน้ำแข็ง','🧊',26,'burst','#8fe0ff',{d:7,st:3.5})]},
-{n:'โอเรน',c:'ดรูอิด',r:1,role:'sup',wp:{k:'staff',v:'leaf',c:'#7bd35a'},sig:{n:'ไม้เท้าโลกาโอเรน',sp:'hp'},pal:P('#6fa05a','#4a7a3a','#a8742f','#8a5a2b'),head:'hair',robe:true,cape:false,
+{n:'โอเรน',c:'ดรูอิด',r:1,wp:{k:'staff',v:'leaf',c:'#7bd35a'},sig:{n:'ไม้เท้าโลกาโอเรน',sp:'hp'},pal:P('#6fa05a','#4a7a3a','#a8742f','#8a5a2b'),head:'hair',robe:true,cape:false,
  sk:[K('เถาวัลย์รัด','🌿',6,'beam','#7bd35a',{d:1.2,st:1.5,dot:1.5,dt:4}),K('ฟื้นฟูธรรมชาติ','🍃',14,'aura','#5df2a0',{hl:.4}),K('เสียงเรียกป่า','🌳',25,'rain','#7bd35a',{d:1.4,h:7})]},
-{n:'ฮานาโกะ',c:'ซามูไร',r:1,role:'dps',wp:{k:'blade',c:'#e8f0ff',len:62,w:5,cv:6},sig:{n:'คาตานะโฮชิ',sp:'crit'},pal:P('#c43a4f','#7a1f30','#ffffff','#1e1e2a'),head:'hair',cape:false,
+{n:'ฮานาโกะ',c:'ซามูไร',r:1,wp:{k:'blade',c:'#e8f0ff',len:62,w:5,cv:6},sig:{n:'คาตานะโฮชิ',sp:'crit'},pal:P('#c43a4f','#7a1f30','#ffffff','#1e1e2a'),head:'hair',cape:false,
  sk:[K('ฟันเดี่ยว','⚔️',6,'slash','#ffffff',{d:3}),K('ชักดาบสายฟ้า','⚡',13,'slash','#fff3b0',{d:1.5,h:2}),K('พันดาบไร้เงา','🌸',24,'slash','#ffb3c8',{d:.9,h:12})]},
-{n:'ไวโอเล็ต',c:'จอมเวทสายฟ้า',r:1,role:'mage',wp:{k:'orb',c:'#ffe14a'},sig:{n:'ลูกแก้วฟ้าผ่า',sp:'spd'},pal:P('#6a4fd0','#3f2f90','#ffe14a','#d0a8ff'),head:'hair',robe:true,cape:false,
+{n:'ไวโอเล็ต',c:'จอมเวทสายฟ้า',r:1,wp:{k:'orb',c:'#ffe14a'},sig:{n:'ลูกแก้วฟ้าผ่า',sp:'spd'},pal:P('#6a4fd0','#3f2f90','#ffe14a','#d0a8ff'),head:'hair',robe:true,cape:false,
  sk:[K('ฟ้าผ่า','⚡',6,'beam','#ffe14a',{d:2.2,st:.8}),K('โซ่สายฟ้า','🔗',13,'beam','#ffe14a',{d:.8,h:5}),K('พายุฟ้าคะนอง','🌩️',25,'rain','#ffe14a',{d:1.3,h:9,st:2})]},
-{n:'บรูโน',c:'มือปืน',r:1,role:'spd',wp:{k:'gun',c:'#ffd24d'},sig:{n:'ปืนคาบศิลาบรูโน',sp:'crit'},pal:P('#7a5a3a','#4a3622','#2f4a7a','#4a3622'),head:'hair',cape:true,
+{n:'บรูโน',c:'มือปืน',r:1,wp:{k:'gun',c:'#ffd24d'},sig:{n:'ปืนคาบศิลาบรูโน',sp:'crit'},pal:P('#7a5a3a','#4a3622','#2f4a7a','#4a3622'),head:'hair',cape:true,
  sk:[K('ยิงรัว','🔫',5,'proj','#ffd24d',{d:.8,h:4}),K('ระเบิดมือ','💣',14,'burst','#ff9a3a',{d:3,st:1.2}),K('ยิงกราด','💥',24,'proj','#ffd24d',{d:.7,h:14})]},
-{n:'ลุค',c:'โจรสลัด',r:1,role:'bal',wp:{k:'blade',c:'#d0d8e8',len:48,w:7,cv:9},sig:{n:'กระบี่โจรสลัดลุค',sp:'gold'},pal:P('#2f6fa8','#1d4a78','#d03a3a','#d03a3a'),head:'band',cape:true,
+{n:'ลุค',c:'โจรสลัด',r:1,wp:{k:'blade',c:'#d0d8e8',len:48,w:7,cv:9},sig:{n:'กระบี่โจรสลัดลุค',sp:'gold'},pal:P('#2f6fa8','#1d4a78','#d03a3a','#d03a3a'),head:'band',cape:true,
  sk:[K('ฟันกวาดทะเล','🌊',6,'slash','#8fe0ff',{d:2.3}),K('ปล้นสะดม','💰',14,'slash','#ffd24d',{d:1.2,gd:6}),K('ปืนใหญ่เรือ','🏴‍☠️',25,'burst','#ff9a3a',{d:6,st:1.5})]},
-{n:'อิซา',c:'ช่างกล',r:1,role:'sup',wp:{k:'wrench',c:'#c9a24a'},sig:{n:'ประแจยักษ์อิซา',sp:'hp'},pal:P('#d6a23a','#8a6a1f','#4a4a58','#8a5a2b'),head:'hair',cape:false,
+{n:'อิซา',c:'ช่างกล',r:1,wp:{k:'wrench',c:'#c9a24a'},sig:{n:'ประแจยักษ์อิซา',sp:'hp'},pal:P('#d6a23a','#8a6a1f','#4a4a58','#8a5a2b'),head:'hair',cape:false,
  sk:[K('ประแจฟาด','🔧',6,'slash','#c9a24a',{d:2.2}),K('เกราะเหล็กกล','🛡️',14,'aura','#c9a24a',{sh:.4,sht:7}),K('เครื่องจักรสังหาร','⚙️',25,'rain','#c9a24a',{d:1.2,h:6,dot:2,dt:6})]},
 // ---- SR ----
-{n:'ไคโตะ',c:'นินจา',r:2,role:'spd',wp:{k:'dagger',c:'#aab4c8',len:34},sig:{n:'คุไนวายุไคโตะ',sp:'spd'},pal:P('#2b2f3f','#1a1c28','#d03a3a','#2b2f3f'),head:'mask',cape:true,
+{n:'ไคโตะ',c:'นินจา',r:2,wp:{k:'dagger',c:'#aab4c8',len:34},sig:{n:'คุไนวายุไคโตะ',sp:'spd'},pal:P('#2b2f3f','#1a1c28','#d03a3a','#2b2f3f'),head:'mask',cape:true,
  sk:[K('ชูริเคนพายุ','⭐',5,'proj','#cfd8e8',{d:.8,h:5}),K('แยกเงา','👥',13,'aura','#9aa4c4',{b:'spd',bv:.7,bt:8}),K('สังหารเงียบ','🌑',22,'slash','#ff4a5e',{d:5,ex:3})]},
-{n:'เซเลน',c:'นักบวชจันทรา',r:2,role:'sup',wp:{k:'staff',v:'crescent',c:'#cfd8ff'},sig:{n:'คทาจันทราเซเลน',sp:'hp'},pal:P('#c8d0ff','#7f8ad0','#4a5ab0','#f0f0ff'),head:'hair',robe:true,cape:false,
+{n:'เซเลน',c:'นักบวชจันทรา',r:2,wp:{k:'staff',v:'crescent',c:'#cfd8ff'},sig:{n:'คทาจันทราเซเลน',sp:'hp'},pal:P('#c8d0ff','#7f8ad0','#4a5ab0','#f0f0ff'),head:'hair',robe:true,cape:false,
  sk:[K('ลำแสงจันทร์','🌙',6,'beam','#cfd8ff',{d:2.4,dr:.5}),K('แสงจันทราฟื้นฟู','💙',13,'aura','#5df2a0',{hl:.45,b:'crit',bv:.15,bt:8}),K('ราตรีบริสุทธิ์','🌌',26,'aura','#cfd8ff',{sh:.6,sht:9,hl:.3})]},
-{n:'กรอส',c:'พาลาดิน',r:2,role:'tank',wp:{k:'hammer',c:'#ffe9a0'},sig:{n:'ค้อนพิพากษากรอส',sp:'hp'},pal:P('#e8d27a','#b09a3a','#3a5ab0','#d8d8e8'),head:'helm',cape:true,
+{n:'กรอส',c:'พาลาดิน',r:2,wp:{k:'hammer',c:'#ffe9a0'},sig:{n:'ค้อนพิพากษากรอส',sp:'hp'},pal:P('#e8d27a','#b09a3a','#3a5ab0','#d8d8e8'),head:'helm',cape:true,
  sk:[K('ค้อนพิพากษา','🔨',6,'burst','#ffe9a0',{d:3,st:1.2}),K('ปราการศักดิ์สิทธิ์','🏰',14,'aura','#ffe9a0',{sh:.55,sht:8}),K('ค้อนสวรรค์ผ่าฟ้า','☀️',26,'burst','#fff3b0',{d:8,st:2.5})]},
-{n:'ลิลิธ',c:'จอมคาถามนต์มืด',r:2,role:'mage',wp:{k:'tome',c:'#a84fd0'},sig:{n:'คัมภีร์ต้องห้ามลิลิธ',sp:'skill'},pal:P('#5a2a7a','#3a1a52','#d03a8a','#d03a8a'),head:'horns',robe:true,cape:false,
+{n:'ลิลิธ',c:'จอมคาถามนต์มืด',r:2,wp:{k:'tome',c:'#a84fd0'},sig:{n:'คัมภีร์ต้องห้ามลิลิธ',sp:'skill'},pal:P('#5a2a7a','#3a1a52','#d03a8a','#d03a8a'),head:'horns',robe:true,cape:false,
  sk:[K('ลูกไฟนรก','🔥',6,'proj','#d03a8a',{d:1.2,dot:3.5,dt:5}),K('ดูดวิญญาณ','🩸',13,'beam','#a84fd0',{d:2.4,dr:.8}),K('ข้อตกลงปีศาจ','😈',26,'aura','#d03a8a',{b:'atk',bv:.9,bt:10,hl:.25})]},
-{n:'ริวเซอิ',c:'จอมยุทธ์กระบี่',r:2,role:'dps',wp:{k:'blade',c:'#cfe8ff',len:66,w:4},sig:{n:'กระบี่ลมปราณริวเซอิ',sp:'spd'},pal:P('#e8f0ff','#9fb4d8','#4a8fd0','#2a2a3a'),head:'hair',cape:true,
+{n:'ริวเซอิ',c:'จอมยุทธ์กระบี่',r:2,wp:{k:'blade',c:'#cfe8ff',len:66,w:4},sig:{n:'กระบี่ลมปราณริวเซอิ',sp:'spd'},pal:P('#e8f0ff','#9fb4d8','#4a8fd0','#2a2a3a'),head:'hair',cape:true,
  sk:[K('กระบี่ลม','🍃',5,'slash','#cfe8ff',{d:1.1,h:3}),K('ลมปราณหมุนเวียน','🌀',14,'aura','#8fe0ff',{b:'spd',bv:.5,bt:8,hl:.15}),K('กระบี่ล่องหนพันลี้','🗡️',24,'slash','#cfe8ff',{d:.9,h:10})]},
-{n:'ธอร์ซ',c:'อัศวินมังกร',r:2,role:'dps',wp:{k:'spear',c:'#ff7a5a'},sig:{n:'หอกมังกรไฟธอร์ซ',sp:'crit'},pal:P('#c0392b','#7a1f18','#ffd24d','#d8d8e8'),head:'helm',cape:true,
+{n:'ธอร์ซ',c:'อัศวินมังกร',r:2,wp:{k:'spear',c:'#ff7a5a'},sig:{n:'หอกมังกรไฟธอร์ซ',sp:'crit'},pal:P('#c0392b','#7a1f18','#ffd24d','#d8d8e8'),head:'helm',cape:true,
  sk:[K('แทงทะลวงเกล็ด','🔱',6,'slash','#ff7a5a',{d:2.8}),K('โถมมังกร','🐲',14,'burst','#ff7a5a',{d:3.5,st:1.5}),K('มังกรเพลิงถล่ม','🔥',25,'rain','#ff7a3a',{d:1.4,h:8,dot:2,dt:5})]},
-{n:'มารีน',c:'กวีพเนจร',r:2,role:'sup',wp:{k:'lute',c:'#d08a4a'},sig:{n:'พิณทองมารีน',sp:'gold'},pal:P('#c75a8a','#8a2f5a','#ffd24d','#7a3a1f'),head:'hair',cape:true,
+{n:'มารีน',c:'กวีพเนจร',r:2,wp:{k:'lute',c:'#d08a4a'},sig:{n:'พิณทองมารีน',sp:'gold'},pal:P('#c75a8a','#8a2f5a','#ffd24d','#7a3a1f'),head:'hair',cape:true,
  sk:[K('ท่วงทำนองกล้า','🎵',6,'proj','#ffd24d',{d:1.8}),K('เพลงกล่อมมอน','🎶',14,'aura','#ffb3c8',{st:2.5,hl:.25}),K('ซิมโฟนีอวสาน','🎼',26,'rain','#ffd24d',{d:1.2,h:10,b:'atk',bv:.4,bt:8})]},
-{n:'ครอนอส',c:'จอมเวทกาลเวลา',r:2,role:'mage',wp:{k:'hourglass',c:'#8fd0ff'},sig:{n:'นาฬิกาทรายกาลเวลา',sp:'skill'},pal:P('#2a3a6a','#1a2448','#8fd0ff','#8fd0ff'),head:'witch',robe:true,cape:false,
+{n:'ครอนอส',c:'จอมเวทกาลเวลา',r:2,wp:{k:'hourglass',c:'#8fd0ff'},sig:{n:'นาฬิกาทรายกาลเวลา',sp:'skill'},pal:P('#2a3a6a','#1a2448','#8fd0ff','#8fd0ff'),head:'witch',robe:true,cape:false,
  sk:[K('ฟองเวลา','⏳',6,'proj','#8fd0ff',{d:2.4,st:.8}),K('หยุดเวลา','⏸️',14,'burst','#ffffff',{d:2,st:4}),K('ย้อนเวลา','⏪',26,'burst','#8fd0ff',{d:5,hl:.5})]},
 // ---- SSR ----
-{n:'อเล็กซานดรา',c:'เทพธิดาวัลคิรี',r:3,role:'dps',wp:{k:'spear',v:'valk',c:'#fff3b0'},sig:{n:'หอกสวรรค์วัลคิรี',sp:'crit'},pal:P('#f0f4ff','#b0bce8','#ffd24d','#ffd24d'),head:'halo',cape:false,wings:'#ffffff',
+{n:'อเล็กซานดรา',c:'เทพธิดาวัลคิรี',r:3,wp:{k:'spear',v:'valk',c:'#fff3b0'},sig:{n:'หอกสวรรค์วัลคิรี',sp:'crit'},pal:P('#f0f4ff','#b0bce8','#ffd24d','#ffd24d'),head:'halo',cape:false,wings:'#ffffff',
  sk:[K('หอกสวรรค์','🔱',5,'proj','#fff3b0',{d:3.2}),K('ปีกคุ้มครอง','🪽',14,'aura','#fff3b0',{sh:.5,sht:8,hl:.3,b:'atk',bv:.3,bt:8}),K('พิพากษาสวรรค์','☀️',24,'beam','#fff3b0',{d:11,st:2})]},
-{n:'ดาร์เรียน',c:'นักล่าปีศาจ',r:3,role:'dps',wp:{k:'scythe',c:'#c0c8e0'},sig:{n:'เคียวล่าปีศาจดาร์เรียน',sp:'skill'},pal:P('#3a2f4a','#241c30','#d03a3a','#d8d8e8'),head:'hood',cape:true,
+{n:'ดาร์เรียน',c:'นักล่าปีศาจ',r:3,wp:{k:'scythe',c:'#c0c8e0'},sig:{n:'เคียวล่าปีศาจดาร์เรียน',sp:'skill'},pal:P('#3a2f4a','#241c30','#d03a3a','#d8d8e8'),head:'hood',cape:true,
  sk:[K('ล่าปีศาจ','🗡️',5,'slash','#ff4a5e',{d:3,ex:2}),K('โซ่ศักดิ์สิทธิ์','⛓️',13,'beam','#fff3b0',{d:1.5,st:2.5,dot:3,dt:5}),K('พิฆาตอสูร','☠️',24,'slash','#ff4a5e',{d:7,ex:3})]},
-{n:'ไนต์',c:'จอมเรียกวิญญาณ',r:3,role:'mage',wp:{k:'staff',v:'skull',c:'#7affc9'},sig:{n:'คทากะโหลกไนต์',sp:'hp'},pal:P('#2a2a3a','#16161f','#7affc9','#c8c8d8'),head:'hood',robe:true,cape:false,
+{n:'ไนต์',c:'จอมเรียกวิญญาณ',r:3,wp:{k:'staff',v:'skull',c:'#7affc9'},sig:{n:'คทากะโหลกไนต์',sp:'hp'},pal:P('#2a2a3a','#16161f','#7affc9','#c8c8d8'),head:'hood',robe:true,cape:false,
  sk:[K('เรียกโครงกระดูก','💀',6,'proj','#7affc9',{d:1.5,dot:4,dt:6}),K('ตลาดวิญญาณ','👻',13,'beam','#7affc9',{d:3,dr:1.0}),K('กองทัพมรณะ','⚰️',25,'rain','#7affc9',{d:1.5,h:12,dr:.2})]},
-{n:'ยูกิ',c:'จอมเวทเงา',r:3,role:'spd',wp:{k:'blade',c:'#8a5fd0',len:58,w:6},sig:{n:'ดาบเงายูกิ',sp:'spd'},pal:P('#2f2347','#1c1430','#8a5fd0','#8a5fd0'),head:'hair',cape:true,
+{n:'ยูกิ',c:'จอมเวทเงา',r:3,wp:{k:'blade',c:'#8a5fd0',len:58,w:6},sig:{n:'ดาบเงายูกิ',sp:'spd'},pal:P('#2f2347','#1c1430','#8a5fd0','#8a5fd0'),head:'hair',cape:true,
  sk:[K('ก้าวเงา','🌑',5,'slash','#8a5fd0',{d:1.6,h:3}),K('ม่านเงาห่อหุ้ม','🕶️',13,'aura','#8a5fd0',{sh:.4,sht:7,b:'spd',bv:.5,bt:7}),K('ตัดเงามรณะ','⚫',22,'slash','#d0a8ff',{d:6,ex:3.5,h:2})]},
-{n:'เซียวหลง',c:'พระยุทธมังกร',r:3,role:'dps',wp:{k:'fist',c:'#ffb84d'},sig:{n:'ถุงมือมังกรทอง',sp:'crit'},pal:P('#e8a03a','#a0661f','#ff7a3a','#2a2a35'),head:'band',cape:false,
+{n:'เซียวหลง',c:'พระยุทธมังกร',r:3,wp:{k:'fist',c:'#ffb84d'},sig:{n:'ถุงมือมังกรทอง',sp:'crit'},pal:P('#e8a03a','#a0661f','#ff7a3a','#2a2a35'),head:'band',cape:false,
  sk:[K('หมัดมังกรคำราม','🐲',5,'slash','#ffb84d',{d:1.4,h:3}),K('ตั้งสมาธิ','🧘',13,'aura','#ffb84d',{hl:.35,b:'crit',bv:.3,bt:9}),K('หมัดสะท้านฟ้า','👊',24,'burst','#ffb84d',{d:10,st:2})]},
-{n:'เอมเมอรัลด์',c:'จอมปราชญ์ดวงดาว',r:3,role:'mage',wp:{k:'tome',c:'#7ad0ff'},sig:{n:'ตำราดารากาศ',sp:'skill'},pal:P('#1f2a5a','#121a3a','#ffd24d','#e8e8ff'),head:'witch',robe:true,cape:false,
+{n:'เอมเมอรัลด์',c:'จอมปราชญ์ดวงดาว',r:3,wp:{k:'tome',c:'#7ad0ff'},sig:{n:'ตำราดารากาศ',sp:'skill'},pal:P('#1f2a5a','#121a3a','#ffd24d','#e8e8ff'),head:'witch',robe:true,cape:false,
  sk:[K('ดาวตก','☄️',5,'rain','#ffd24d',{d:1.8,h:3}),K('พลังดารา','🌟',14,'aura','#ffd24d',{b:'atk',bv:.8,bt:10}),K('กาแล็กซีแตกสลาย','🌌',25,'burst','#a98bff',{d:14,st:2})]},
 // ---- UR ----
-{n:'ลูซิเฟอร์',c:'ราชาอสูร',r:4,role:'dps',wp:{k:'trident',c:'#ff4a2a'},sig:{n:'ตรีศูลนรกลูซิเฟอร์',sp:'skill'},pal:P('#4a1a1a','#2a0f0f','#ff4a2a','#ff4a2a'),head:'horns',cape:true,wings:'#6a1010',
+{n:'ลูซิเฟอร์',c:'ราชาอสูร',r:4,wp:{k:'trident',c:'#ff4a2a'},sig:{n:'ตรีศูลนรกลูซิเฟอร์',sp:'skill'},pal:P('#4a1a1a','#2a0f0f','#ff4a2a','#ff4a2a'),head:'horns',cape:true,wings:'#6a1010',
  sk:[K('ตรีศูลนรก','🔱',5,'proj','#ff4a2a',{d:3,dot:4,dt:5}),K('บัลลังก์อสูร','👑',13,'aura','#ff4a2a',{b:'atk',bv:1.0,bt:10,hl:.3}),K('อวสานจักรวาล','🌋',24,'rain','#ff4a2a',{d:2.5,h:10,st:3})]},
-{n:'ซูริ',c:'ผู้เก็บเกี่ยววิญญาณ',r:4,role:'dps',wp:{k:'scythe',c:'#cfd8ff'},sig:{n:'เคียวเก็บวิญญาณซูริ',sp:'crit'},pal:P('#1a1a28','#0a0a14','#6a4fd0','#e8e8ff'),head:'hood',cape:true,
+{n:'ซูริ',c:'ผู้เก็บเกี่ยววิญญาณ',r:4,wp:{k:'scythe',c:'#cfd8ff'},sig:{n:'เคียวเก็บวิญญาณซูริ',sp:'crit'},pal:P('#1a1a28','#0a0a14','#6a4fd0','#e8e8ff'),head:'hood',cape:true,
  sk:[K('เกี่ยววิญญาณ','🌑',5,'slash','#cfd8ff',{d:3.5,ex:2.5}),K('ม่านมรณะ','🕯️',13,'aura','#6a4fd0',{sh:.6,sht:9,b:'crit',bv:.3,bt:9}),K('วันพิพากษา','⚖️',24,'slash','#ff4a5e',{d:14,ex:4,dr:.3})]}
 ];
 
@@ -118,7 +131,9 @@ var ELEMS=[{n:'ไฟ',ic:'🔥',c:'#ff7a3a'},{n:'น้ำ',ic:'💧',c:'#4aa8f
 var BEATS=[2,0,3,1,5,4];
 var ZONE_EL=[3,5,2,0,1,5,4];
 var HEL=[4,2,3,4,0,0,5,1,3,2,2,0,1,3,3,4,4,5,2,0,1,1,4,5,5,5,0,4,5,5];
-HEROES.forEach(function(h,i){h.el=HEL[i]});
+var HCLS=['tank','ranged','buff','sup','melee','ranged','melee','ctrl','sup','melee','ctrl','ranged','melee','tank',
+ 'melee','sup','tank','ranged','melee','melee','buff','ctrl','tank','ctrl','ranged','melee','melee','buff','melee','melee'];
+HEROES.forEach(function(h,i){h.el=HEL[i];h.cls=HCLS[i]});
 function elemMult(a,d,b){if(BEATS[a]===d)return 1.5+(b||0);if(BEATS[d]===a)return .75;return 1}
 function elemIn(m,h){if(BEATS[m]===h)return 1.25;if(BEATS[h]===m)return .85;return 1}
 
