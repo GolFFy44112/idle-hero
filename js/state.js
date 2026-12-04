@@ -135,6 +135,18 @@ function autoTeam(){
   t.sort(function(a,b){return tk(b)-tk(a)||stats(b).hp-stats(a).hp});
   S.team=t;fixTeam();markDirty();return t;
 }
+// ---- roster filter/sort (hero tab). f={cls:''|class, el:-1|element, sort:'def'|'rar'|'lv'|'pow'} ----
+var RSORT=[['def','ค่าเริ่มต้น'],['rar','ระดับ'],['lv','เลเวล'],['pow','พลัง']];
+function rosterList(f){
+  f=f||{};var ids=[];
+  HEROES.forEach(function(hd,i){if(f.cls&&hd.cls!==f.cls)return;if(f.el>=0&&hd.el!==f.el)return;ids.push(i)});
+  var own=function(i){return S.heroes[i]?1:0},key;
+  if(f.sort==='rar')key=function(i){return HEROES[i].r*10+(S.heroes[i]?S.heroes[i].star:0)};
+  else if(f.sort==='lv')key=function(i){return S.heroes[i]?S.heroes[i].lv:-1};
+  else if(f.sort==='pow')key=function(i){if(!S.heroes[i])return -1;var s=stats(i);return powerOf(heroDps(s),s.hp)};
+  if(key)ids.sort(function(a,b){return own(b)-own(a)||key(b)-key(a)||a-b});
+  return ids;
+}
 function powerOf(dps,hp){return Math.round(Math.sqrt(Math.max(0,dps)*Math.max(0,hp))*10)}
 function heroDps(s){return s.atk*s.spd*(1+s.crit*(s.cd-1))}
 function scl(){return Math.pow(1.1,S.best*0.55)}

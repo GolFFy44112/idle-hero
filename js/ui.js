@@ -64,9 +64,23 @@ function teamClsHTML(t){
   if(tips.length)h+='<div class="info">'+tips.join(' · ')+'</div>';
   return h+'</div>';
 }
+var rosterF={cls:'',el:-1,sort:'def'};
+// filter chips: class, element, sort order
+function rosterFilterHTML(){
+  var f=rosterF,ch=function(act,v,on,lbl,col){return '<button class="fchip'+(on?' on':'')+'" data-act="'+act+'" data-v="'+v+'"'+(col?' style="--c:'+col+'"':'')+'>'+lbl+'</button>'};
+  var h='<div class="rfilt"><div class="frow"><span>สาย</span>'+ch('rfcls','',!f.cls,'ทั้งหมด');
+  CLS_ORDER.forEach(function(c){h+=ch('rfcls',c,f.cls===c,CLS[c].ic+' '+CLS[c].n,CLS[c].c)});
+  h+='</div><div class="frow"><span>ธาตุ</span>'+ch('rfel',-1,f.el<0,'ทั้งหมด');
+  ELEMS.forEach(function(e,i){h+=ch('rfel',i,f.el===i,e.ic+' '+e.n,e.c)});
+  h+='</div><div class="frow"><span>เรียง</span>';
+  RSORT.forEach(function(s){h+=ch('rfsort',s[0],f.sort===s[0],s[1])});
+  return h+'</div></div>';
+}
 function rosterHTML(){
-  var h=teamHTML()+'<div class="card"><h2>🧑‍🤝‍🧑 ตัวละคร ('+Object.keys(S.heroes).length+'/30) · แตะเพื่อดูรายละเอียดและอัปเกรด</h2><div class="grid">';
-  HEROES.forEach(function(hd,i){
+  var ids=rosterList(rosterF);
+  var h=teamHTML()+'<div class="card"><h2>🧑‍🤝‍🧑 ตัวละคร ('+Object.keys(S.heroes).length+'/30) · แตะเพื่อดูรายละเอียดและอัปเกรด</h2>'+rosterFilterHTML()+'<div class="grid">';
+  if(!ids.length)h+='<div class="info" style="grid-column:1/-1;text-align:center;padding:16px">ไม่มีตัวละครที่ตรงกับตัวกรอง</div>';
+  ids.forEach(function(i){var hd=HEROES[i];
     var own=S.heroes[i],ti=S.team.indexOf(i),cls='hc r'+hd.r+(own?'':' lk')+(S.sel===i?' sel':'')+(ti>=0?' act':'');
     h+='<div class="'+cls+'" data-act="selhero" data-id="'+i+'"><img src="'+portrait(i,!own)+'"><span class="rb" style="color:'+RCOL[hd.r]+'">'+RN[hd.r]+'</span><span class="cb" title="'+CLS[hd.cls].n+'">'+CLS[hd.cls].ic+'</span>'+(ti>=0?'<span class="tb">'+(ti+1)+'</span>':'')+'<div class="hn">'+(own?ELEMS[hd.el].ic+hd.n:'???')+'</div><div class="hs">'+(own?stars(own.star):'🔒')+'</div></div>';
   });
@@ -207,7 +221,10 @@ document.addEventListener('click',function(ev){
    case 'speed':{var sn=+t.dataset.n;if(setSpeed(sn)){spdKey='';buildSkills();toast('⏩ ความเร็ว x'+sn)}else toast('🔒 ปลดล็อกเมื่อไปถึงด่าน '+SPEED_UNLOCK[sn]);break}
    case 'farm':S.farm=!S.farm;buildSkills();break;
    case 'selhero':S.sel=id;renderHeroes();heroPop();break;
-   case 'herostep':S.sel=(S.sel+(+t.dataset.d)+HEROES.length)%HEROES.length;renderHeroes();heroPop();break;
+   case 'herostep':{var rl=rosterList(rosterF),ri=rl.indexOf(S.sel);if(ri<0||!rl.length)S.sel=(S.sel+(+t.dataset.d)+HEROES.length)%HEROES.length;else S.sel=rl[(ri+(+t.dataset.d)+rl.length)%rl.length];renderHeroes();heroPop();break}
+   case 'rfcls':rosterF.cls=t.dataset.v;renderHeroes();break;
+   case 'rfel':rosterF.el=+t.dataset.v;renderHeroes();break;
+   case 'rfsort':rosterF.sort=t.dataset.v;renderHeroes();break;
    case 'gotogear':$('modal').classList.remove('on');gearSel=S.sel;setTab('gear');break;
    case 'setact':if(S.heroes[id])setActive(id);break;
    case 'teamput':if(S.heroes[id])setTeamSlot(id,+t.dataset.slot);break;

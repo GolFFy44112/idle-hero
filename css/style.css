@@ -273,3 +273,9 @@ input[type=range]{accent-color:#ffd24d}
 .tcls .up2{color:#5df2a0}.tcls .dn2{color:var(--mute)}
 .spfly{margin:6px 0;padding:5px 8px;border-radius:8px;background:#5fd0ff22;border:1px solid #5fd0ff66;font-size:12px}
 .spfly.warn{background:#ff6b8a22;border-color:#ff6b8a88}
+/* roster filter */
+.rfilt{display:flex;flex-direction:column;gap:5px;margin:0 0 10px}
+.frow{display:flex;gap:5px;overflow-x:auto;align-items:center;padding-bottom:2px;scrollbar-width:thin}
+.frow>span{font-size:12px;color:var(--mute);min-width:34px;flex:none}
+.fchip{--c:var(--acc);flex:none;background:#0a0c1f;border:1px solid var(--line);color:var(--txt,#fff);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.fchip.on{border-color:var(--c);color:var(--c);box-shadow:0 0 0 1px var(--c) inset;background:#ffffff12}
