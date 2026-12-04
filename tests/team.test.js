@@ -113,3 +113,40 @@ test('skills of any slot can be cast and use that hero', () => {
   assert.ok(g.G.tm[1].cds[0] > 0);
   assert.strictEqual(g.G.tm[0].cds[0], 0);
 });
+
+const item = (g, slot, v) => ({ id: g.S.nid++, slot, r: 1, enh: 0, nm: 'x', main: { s: g.MAINST[slot], v }, af: [] });
+
+test('each hero has their own gear; it only boosts that hero', () => {
+  const g = loadGame();
+  own(g, 3); g.teamPut(3, 1);
+  const a0 = g.stats(0).atk, a3 = g.stats(3).atk;
+  g.EQ(3).weapon = item(g, 'weapon', 0.5); g.markDirty();
+  assert.strictEqual(g.stats(0).atk, a0);
+  assert.ok(g.stats(3).atk > a3);
+  assert.strictEqual(g.EQ(0).weapon, null);
+});
+
+test('drops auto-equip on the team member who gains the most', () => {
+  const g = loadGame();
+  own(g, 3); g.teamPut(3, 1);
+  g.S.autoEquip = true;
+  g.EQ(0).weapon = item(g, 'weapon', 0.3);
+  const it = item(g, 'weapon', 0.2);
+  assert.strictEqual(g.gainItem(it), 'equip');
+  assert.strictEqual(g.EQ(3).weapon, it);      // empty slot gains more than replacing 0.3
+  const weak = item(g, 'weapon', 0.1);
+  g.S.autoSellWeak = true;
+  assert.strictEqual(g.gainItem(weak), 'sold'); // worse than both
+});
+
+test('version 3 saves move the shared gear to the team leader', () => {
+  const store = makeStorage();
+  const hero = () => ({ lv: 1, exp: 0, star: 1, sig: 1, sk: [1, 1, 1] });
+  const ring = { id: 1, slot: 'ring', r: 0, enh: 0, nm: 'x', main: { s: 'crit', v: 0.01 }, af: [] };
+  store.setItem(KEY, JSON.stringify({ v: 3, heroes: { 0: hero(), 4: hero() }, team: [4, 0], active: 4, eq: { weapon: null, helm: null, armor: null, boots: null, ring } }));
+  const g = loadGame({ localStorage: store });
+  g.load();
+  assert.strictEqual(g.S.eq, undefined);
+  assert.strictEqual(g.EQ(4).ring.id, 1);
+  assert.strictEqual(g.EQ(0).ring, null);
+});

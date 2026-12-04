@@ -302,12 +302,12 @@ function updExtra(){
     '<br>🌟 ดรอปเฉพาะด่านนี้: <b style="color:'+GCOL[inf.r]+'">'+inf.nm+'</b> — ✨'+STL[inf.sp.s]+' +'+fmtS(inf.sp.s,inf.sp.v)+' (โอกาสดรอป '+(isBoss(S.stage)?'25':'4')+'% ต่อมอน)');
   var q=claimableCount();$('tabQ').textContent='📜 เควสต์'+(q?' ('+q+')':'');
   if(tab==='quests'&&S.dq){var key=JSON.stringify(S.dq)+JSON.stringify(S.ach)+JSON.stringify(S.st)+JSON.stringify(S.shop&&S.shop.bought)+S.best;if(key!==lastQKey){lastQKey=key;renderQuests()}}
-  if(tab==='gear'){var gk=S.inv.length+'|'+SO.map(function(sl){return S.eq[sl]?S.eq[sl].id+':'+S.eq[sl].enh:0}).join(',');if(gk!==lastGearKey){lastGearKey=gk;renderGear()}}
+  if(tab==='gear'){var geq=EQ(gearHero()),gk=gearHero()+'|'+S.team.join(',')+'|'+S.inv.length+'|'+SO.map(function(sl){return geq[sl]?geq[sl].id+':'+geq[sl].enh:0}).join(',');if(gk!==lastGearKey){lastGearKey=gk;renderGear()}}
 }
 
 // ---- enhancement ----
 var enhT=null,enhMsg='';
-function enhItem(){if(!enhT)return null;return enhT.w==='eq'?S.eq[enhT.slot]:S.inv.filter(function(x){return x.id===enhT.id})[0]}
+function enhItem(){if(!enhT)return null;return enhT.w==='eq'?EQ(enhT.hid)[enhT.slot]:S.inv.filter(function(x){return x.id===enhT.id})[0]}
 function enhStones(it){return 1+Math.floor(it.enh/2)}
 function enhModal(){
   var it=enhItem();
@@ -335,7 +335,7 @@ function doEnhance(){
   }else if(it.enh>=10){
     if(S.protOn&&S.prot>0){S.prot--;enhMsg='🧿 พลาด! แต่ผ้ากันแตกปกป้องไว้ — ยัง +'+it.enh}
     else{
-      if(enhT.w==='eq')S.eq[enhT.slot]=null;else S.inv=S.inv.filter(function(x){return x.id!==it.id});
+      if(enhT.w==='eq')EQ(enhT.hid)[enhT.slot]=null;else S.inv=S.inv.filter(function(x){return x.id!==it.id});
       track('broke',1);enhMsg='💥 อุปกรณ์ "'+it.nm+'" แตก!';enhT=null;
     }
   }else enhMsg='❌ พลาด (ระดับไม่ลด)';
@@ -365,10 +365,11 @@ function extraClick(a,t){
    case 'stgpick':openStagePop(+t.dataset.n,true);return true;
    case 'stgpd':openStagePop(stgPopN+(+t.dataset.d));return true;
    case 'stggo':$('modal').classList.remove('on');goStage(stgPopN);return true;
-   case 'enhopen':enhT=t.dataset.w==='eq'?{w:'eq',slot:t.dataset.slot}:{w:'bag',id:id};enhMsg='';enhModal();return true;
+   case 'enhopen':enhT=t.dataset.w==='eq'?{w:'eq',slot:t.dataset.slot,hid:gearHero()}:{w:'bag',id:id};enhMsg='';enhModal();return true;
    case 'enhgo':doEnhance();return true;
    case 'prottog':S.protOn=!S.protOn;enhModal();return true;
    case 'dismantle':dismantle(id);return true;
+   case 'gearhero':gearSel=id;renderGear();return true;
    case 'autoweak':S.autoSellWeak=!S.autoSellWeak;renderGear();return true;
   }
   return false;
@@ -382,7 +383,7 @@ function levelCheck(id){
 }
 function fmtS(s,v){return s==='regen'?(v*100).toFixed(2)+'%':(v*100).toFixed(v<.1?1:0)+'%'}
 function itemHTML(it,acts){
-  var cur=S.eq[it.slot],d=itemScore(it)-itemScore(cur);
+  var cur=EQ(gearHero())[it.slot],d=itemScore(it)-itemScore(cur);
   var h='<div class="item" style="border-color:'+GCOL[it.r]+(it.stg?';box-shadow:0 0 10px '+GCOL[it.r]+'55':'')+'"><div style="font-size:22px">'+(it.stg?'🌟':SLOTI[it.slot])+'</div><div class="im"><b style="color:'+GCOL[it.r]+'">'+it.nm+(it.enh?' +'+it.enh:'')+'</b> <span style="color:var(--mute)">('+SLOTN[it.slot]+')</span><br>';
   h+=STL[it.main.s]+' <b>+'+fmtS(it.main.s,it.main.v*(1+.1*it.enh))+'</b>';
   it.af.forEach(function(a){h+=' · '+STL[a.s]+' +'+fmtS(a.s,a.v)});
@@ -392,10 +393,17 @@ function itemHTML(it,acts){
   if(acts==='bag')h+='<div class="ib"><button class="btn sm blue" data-act="equip" data-id="'+it.id+'">สวมใส่</button><button class="btn sm" data-act="enhopen" data-w="bag" data-id="'+it.id+'">ตีบวก</button><button class="btn sm" data-act="sell" data-id="'+it.id+'">ขาย '+fmt(sellVal(it))+'</button><button class="btn sm" data-act="dismantle" data-id="'+it.id+'">แยก 💠</button></div>';
   return h+'</div>';
 }
+// whose equipment the gear tab shows: a team member (or the hero opened from the hero popup)
+var gearSel=-1;
+function gearHero(){if(!S.heroes[gearSel])gearSel=S.team[0];return gearSel}
 function renderGear(){
-  var h='<div class="card"><h2>🎒 อุปกรณ์ที่สวมอยู่ · 💠 หินตีบวก '+fmt(S.stones)+' · 🧿 ผ้ากันแตก '+S.prot+'</h2><div class="slots">';
+  var gh=gearHero(),ghd=HEROES[gh],eq=EQ(gh),ids=teamIds().slice();if(ids.indexOf(gh)<0)ids.push(gh);
+  var h='<div class="card"><h2>🎒 อุปกรณ์ของ <span style="color:'+RCOL[ghd.r]+'">'+ghd.n+'</span> · 💠 หินตีบวก '+fmt(S.stones)+' · 🧿 ผ้ากันแตก '+S.prot+'</h2><div class="gsel">';
+  ids.forEach(function(id){var hd=HEROES[id],k=S.team.indexOf(id);
+    h+='<button class="gsb'+(id===gh?' on':'')+'" data-act="gearhero" data-id="'+id+'"><img src="'+portrait(id)+'"><span>'+(k>=0?(k+1)+'. ':'')+hd.n+'</span></button>'});
+  h+='</div><div class="slots">';
   SO.forEach(function(sl){
-    var it=S.eq[sl];
+    var it=eq[sl];
     h+='<div class="slot" style="border-color:'+(it?GCOL[it.r]:'var(--line)')+'"><div class="sh">'+SLOTI[sl]+' '+SLOTN[sl]+'</div>';
     if(!it)h+='<b style="color:var(--mute)">— ว่าง —</b>';
     else{
