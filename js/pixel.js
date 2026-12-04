@@ -35,66 +35,13 @@ function pxCanvas(g,pal,outline){
 function pxDraw(c,x,y,s){var sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=false;ctx.drawImage(c,x,y,c.width*s,c.height*s);ctx.imageSmoothingEnabled=sm}
 
 // ================= HEROES =================
-var PXW=36,PXH=32; // hero sprite size; half width 18, body parts are 12 wide (cols 6..17 of the half)
-var PX_HEAD={
- helm:[5,["..........kc","........kccc",".......jjhhh",".....jjhhhHH","....jhhhHHhh","...jhhhHhhhh","...jhhhhhhhh","...jYYYYYYYY","...jjSSSSSSS","...jjSSEiSSS","...jjSSEESSS","...jjsMSSSSS","....jjsSSSSS",".....jjssSSS"]],
- hair:[7,[".......jjhhh",".....jjhhhhH","....jhhhhHHh","...jhhhhhhhh","...jhhhhhhhh","...jhhhhhhhh","...jhhSSShSS","...jhSSEiSSS","...jhSSEESSS","...jhsMSSSSS","...jjhsSSSSS","......ssSSSS"]],
- band:[7,[".......jjhhh",".....jjhhhhH","....jhhhhHHh","...jhhhhhhhh","...jcccccccc","...jhhhhhhhh","...jhhSSShSS","...jhSSEiSSS","...jhSSEESSS","...jhsMSSSSS","...jjhsSSSSS","......ssSSSS"]],
- hood:[6,["..........jj","........jjhh","......jjhhhh",".....jhhhhHH","....jhhhhHhh","...jhhhhhhhh","...jhhjjjjjj","...jhjjSSSSS","...jhjSEiSSS","...jhjSEESSS","...jhjsMSSSS","...jhhjsSSSS","....jhhhssSS"]],
- mask:[7,["........jjhh","......jjhhhh",".....jhhhhHH","....jhhhhHhh","...jhhhhhhhh","...jcccccccc","...jhjSSSSSS","...jhjSEiSSS","...jhjSEESSS","...jhhhhhhhh","...jjhhhhhhh","....jjjhhhhh"]],
- witch:[2,["..........jh",".........jhh","........jhhh","........jhhH",".......jhhhH",".......jhhHh","......jhhhhh","......jccccc","..jjjjhhhhhh",".jhhhhhhhhhh","..jjjjjjjjjj","...jjSSSSSSS","...jjSSEiSSS","...jjSSEESSS","...jjsMSSSSS","....jjsSSSSS","......ssSSSS"]]
-};
-PX_HEAD.horns=PX_HEAD.hair;PX_HEAD.halo=PX_HEAD.hair;
-var PX_HORNS=[3,["..C.........","..Ck........","...Ck.......","...Ckc......","....Ckc.....",".....Cc....."]];
-var PX_HALO=[3,[".......yYYYY","......Y.....",".......yYYYY"]];
-var PX_ARMOR=[19,["......yYYYYY",".....Y422222","....41224322","....42243332","....44433332","....sSScccYY","....ss433333",".......43333",".......4333.",".......4333.","......KKKKK.",".....KKKKKK."]];
-var PX_ROBE=[19,["......cccccc",".....c222222","....42222322","....42223332","....43333332","....sSScccYY","....ss333333","....43333333","...433333333","...433333333","..4333333333","..cccccccccc"]];
-var PX_CAPE=[20,["....cc......","...ccc......","...ccc......","...ccc......","...Ccc......","...Cc.......","...CC.......","...C........"]];
-var PX_WINGS=[10,["V.................","VV................","VwV...............","VwwV..............","VwwwV.............","VwwwwV............","WwwwwwV...........","WwwwwwwV..........","W.WwwwwV..........",".....WwwwV........","......W.WV........","........W........."]];
-
-function pxHeroPal(hd){
-  var p=hd.pal;
-  return {'1':pxShade(p.a,.3),'2':p.a,'3':p.b,'4':pxShade(p.b,-.35),c:p.c,C:pxShade(p.c,-.35),k:pxShade(p.c,.3),
-    h:p.h,H:pxShade(p.h,.35),j:pxShade(p.h,-.3),S:p.s,s:pxShade(p.s,-.15),E:'#22223a',i:'#ffffff',M:'#f29a9a',
-    Y:'#ffd24d',y:'#c99a2a',K:'#2a2440',w:hd.wings||'#fff',V:hd.wings?pxShade(hd.wings,-.45):'#000',W:hd.wings?pxShade(hd.wings,-.25):'#000'};
-}
+// hero bodies live in chibi.js; this file keeps rarity effects and weapons
 function pxPad(rows){return rows.map(function(r){return '......'+r})}
 // move the cells of a rectangle by (dx,dy); cells left behind become empty
 function pxShift(g,x0,x1,y0,y1,dx,dy){
   var cut=[],j,i;
   for(j=y0;j<=y1;j++)for(i=x0;i<=x1;i++){if(g[j]&&g[j][i]!==undefined&&g[j][i]!=='.'){cut.push([i,j,g[j][i]]);g[j][i]='.'}}
   cut.forEach(function(c){var X=c[0]+dx,Y=c[1]+dy;if(Y>=0&&Y<g.length&&X>=0&&X<g[0].length)g[Y][X]=c[2]});
-}
-// sprite index = pose*4 + f; f bit0 = head bob, bit1 = wing flap
-// pose 0 idle, 1 walk (left foot up), 2 walk (right foot up), 3 attack lunge, 4 attack wind-up
-var PXPOSE={idle:0,walkA:1,walkB:2,lunge:3,wind:4};
-function pxHeroSprite(hd,f,pose){
-  pose=pose||0;var key=pose*4+f;
-  hd._px=hd._px||[];if(hd._px[key])return hd._px[key];
-  var g=pxGrid(PXW,PXH),bob=f&1,flap=(f>>1)&1;
-  if(hd.wings)pxStamp(g,pxMirror(PX_WINGS[1],18),0,PX_WINGS[0]-flap);
-  if(hd.cape)pxStamp(g,pxMirror(pxPad(PX_CAPE[1]),18),0,PX_CAPE[0]);
-  var body=hd.robe?PX_ROBE:PX_ARMOR;pxStamp(g,pxMirror(pxPad(body[1]),18),0,body[0]);
-  var hdr=PX_HEAD[hd.head]||PX_HEAD.hair;pxStamp(g,pxMirror(pxPad(hdr[1]),18),0,hdr[0]+bob);
-  if(hd.head==='horns')pxStamp(g,pxMirror(pxPad(PX_HORNS[1]),18),0,PX_HORNS[0]+bob);
-  if(hd.head==='halo')pxStamp(g,pxMirror(pxPad(PX_HALO[1]),18),0,PX_HALO[0]+(f%2?0:-1));
-  var L0=hd.robe?28:26; // first row of legs / robe hem
-  if(pose===1||pose===2){
-    // step: one foot lifted, the other planted; the free arm swings the other way
-    var up=pose===1?[0,17]:[18,35],dn=pose===1?[18,35]:[0,17];
-    if(hd.robe){pxShift(g,0,35,L0,31,pose===1?-1:1,0)}
-    else{pxShift(g,up[0],up[1],L0,31,pose===1?1:-1,-1)}
-    pxShift(g,8,12,24,25,0,pose===1?1:-1);
-  }else if(pose===3){
-    // lunge: upper body leans forward, legs spread into a stance
-    pxShift(g,0,35,0,L0-1,1,1);
-    if(!hd.robe){pxShift(g,0,17,L0,31,-1,0);pxShift(g,18,35,L0,31,1,0)}
-    else pxShift(g,0,35,L0,31,-1,0);
-  }else if(pose===4){
-    // wind-up: lean back, crouch a little
-    pxShift(g,0,35,0,L0-1,-1,1);
-  }
-  return (hd._px[key]=pxCanvas(g,pxHeroPal(hd),'#16121f'));
 }
 
 // ---- rarity effects: N plain, R ring, SR ring + glow, SSR + gold sparkles, UR + aura pillar, orbs, embers ----
@@ -173,61 +120,6 @@ function pxWeapon(wp,skin){
   var g=pxGrid(w,rows.length);pxStamp(g,rows,0,0);
   var c=wp.c,pal={'1':pxShade(c,.4),'2':c,'3':pxShade(c,-.35),'@':c,L:'#6b4423',l:'#4a2e17',Y:'#ffd24d',y:'#c99a2a',W:'#f4f7ff',K:'#3a3a46',B:'#f3efe0',H:skin};
   return (wp._px={c:pxCanvas(g,pal,'#16121f'),x:px,y:py});
-}
-
-function drawHeroModel(hd,o){
-  var t=o.t,walking=!!o.walking,p=o.p===undefined?-1:o.p,wp=hd.wp,style=STYLE[wp.k];
-  var S4=o.px||3;
-  ctx.save();ctx.translate(o.x,o.y);if(o.scale)ctx.scale(o.scale,o.scale);
-  ctx.imageSmoothingEnabled=false;
-  var dead=!!o.dead,al=1;
-  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,2,8.5*S4,7,0,0,6.3);ctx.fill();
-  if(dead){var dp=clamp(o.deadT/.5,0,1);ctx.rotate(-dp*1.45);al=1-clamp((o.deadT-1.4)/.9,0,1);ctx.globalAlpha=al}
-  var bob=walking?Math.round(Math.abs(Math.sin(t*14))*3):0;
-  ctx.translate(0,-bob);
-  if(o.hurt>0&&'filter' in ctx)ctx.filter='brightness('+(1+o.hurt*1.6)+') saturate(.7)';
-  var f=(Math.sin(t*2.5)>0?1:0)|(Math.sin(t*(walking?10:3))>0?2:0);
-  var pose=0;
-  if(walking){var ph=((t*14/Math.PI)%2+2)%2;pose=ph<.5?0:(ph<1?1:(ph<1.5?0:2));f&=2}
-  if(p>=0){if(p<.3)pose=4;else if(p<.75)pose=3;f&=2}
-  var tier=dead?0:hd.r;
-  pxTierBack(tier,t,S4,26*S4);
-  if(tier>=2){ctx.shadowColor=tier===4?'hsl('+((t*120)%360)+',100%,65%)':RCOL[tier];ctx.shadowBlur=(tier===2?6:tier===3?10:14)+Math.sin(t*4)*3}
-  ctx.drawImage(pxHeroSprite(hd,f,pose),-PXW*S4/2,-31*S4,PXW*S4,PXH*S4);
-  ctx.shadowBlur=0;
-  pxTierFront(tier,t,S4,26*S4);
-  if(pose===3&&p<.5&&!dead){ // dust kicked up by the lunge
-    ctx.fillStyle='rgba(230,220,200,'+(.6*(1-(p-.3)/.2))+')';for(var di=0;di<4;di++){var dd=(p-.3)*90+di*6;ctx.fillRect(Math.round(-7.5*S4-dd-di*4),-4-di*3,S4,S4)}
-  }
-  // weapon, rotating around the right hand
-  var ang=.55,ext=0,sw=walking?Math.sin(t*14):0;
-  if(style==='swing'){
-    if(p<0)ang=walking?.3+sw*.12:.55+Math.sin(t*2.5)*.05;
-    else if(p<.3)ang=lerp(.55,-.95,ease(p/.3));else if(p<.55)ang=lerp(-.95,2.0,ease((p-.3)/.25));else ang=lerp(2.0,.55,ease((p-.55)/.45));
-  }else if(style==='thrust'){
-    ang=p<0?(walking?.7:.9):1.35;
-    if(p>=0){ext=p<.3?-8*ease(p/.3):(p<.55?lerp(-8,38,ease((p-.3)/.25)):lerp(38,0,ease((p-.55)/.45)))}
-  }else if(style==='cast'){
-    ang=p<0?(walking?.3:.35+Math.sin(t*2.5)*.04):(p<.5?lerp(.35,-.5,ease(p/.5)):lerp(-.5,.35,ease((p-.5)/.5)));
-  }else{ang=p<0?(walking?1.0:1.2):1.5;if(p>=0&&p>.5)ext=-5*(1-(p-.5)*2)}
-  var rot;
-  if(style==='swing')rot=ang-.55;
-  else if(style==='thrust')rot=wp.k==='fist'?0:(ang-.9)*3.5;
-  else if(style==='cast')rot=ang-.35;
-  else rot=wp.k==='gun'?ang+.37:ang-1.2;
-  var hx=6.5*S4,hy=-6.5*S4;if(pose===3){hx+=S4;hy+=S4}else if(pose===4){hx-=S4;hy+=S4}else if(pose===1||pose===2){hy+=0}
-  if(wp.k==='fist')hx+=ext;else{hx+=Math.sin(rot)*ext;hy-=Math.cos(rot)*ext}
-  if(p>=.3&&p<.75&&style==='swing'){
-    ctx.save();ctx.globalAlpha=.55*al*(1-(p-.3)/.45);ctx.strokeStyle=wp.c;ctx.lineWidth=12;ctx.lineCap='butt';ctx.beginPath();ctx.arc(hx,hy,16.5*S4,-.95-Math.PI/2,ang-.55-Math.PI/2);ctx.stroke();ctx.restore();
-  }
-  var W2=pxWeapon(wp,hd.pal.s);
-  ctx.save();ctx.translate(hx,hy);ctx.rotate(rot);
-  if((o.sig||1)>=5){ctx.shadowColor=wp.c;ctx.shadowBlur=6+Math.min(o.sig,20)}
-  ctx.drawImage(W2.c,-(W2.x+.5)*S4,-(W2.y+.5)*S4,W2.c.width*S4,W2.c.height*S4);
-  ctx.restore();
-  if(o.shield){ctx.globalAlpha=.35+.1*Math.sin(t*6);ctx.fillStyle='#7fb2ff';ctx.beginPath();ctx.ellipse(0,-14*S4,11*S4,16.5*S4,0,0,6.3);ctx.fill();ctx.strokeStyle='#cfe3ff';ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1}
-  if('filter' in ctx)ctx.filter='none';
-  ctx.restore();
 }
 
 // ================= PETS =================
