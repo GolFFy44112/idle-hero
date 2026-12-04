@@ -49,6 +49,7 @@ test('names built at runtime translate fully (monsters, bosses, stage weapons, r
   const file = path.join(ROOT, 'js', 'i18n.js');
   vm.runInContext(fs.readFileSync(file, 'utf8'), g, { filename: file });
   const names = vm.runInContext(`(function(){var a=[];
+    for(var mk in MNAME)a.push(MNAME[mk]);
     for(var k in KNAME)ZONES.forEach(function(z){a.push(KNAME[k]+z.adj,'ราชา'+KNAME[k]+z.adj)});
     for(var n=1;n<=150;n++)a.push(stageWeaponInfo(n).nm);
     for(var s in NOUN)NOUN[s].forEach(function(nn){GRN.forEach(function(gr){a.push(nn+' '+gr)})});

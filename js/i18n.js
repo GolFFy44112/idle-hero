@@ -290,6 +290,7 @@ var EN={
 
 // ---- English names for names built at runtime from data.js ----
 var EN_KIND={slime:'Slime',bat:'Bat',goblin:'Goblin',skeleton:'Skeleton',ghost:'Ghost',golem:'Golem'};
+var EN_MON={leafslime:'Leaf Slime',shroom:'Toxic Shroom',treant:'Elder Treant',cavebat:'Cave Bat',spider:'Crystal Spider',crysgolem:'Crystal Golem',scorpion:'Sand Scorpion',cactus:'Walking Cactus',pharaoh:'Mummy Pharaoh',imp:'Fire Imp',salamander:'Salamander',lavagolem:'Lava Golem',penguin:'Penguin Warrior',snowman:'Frost Snowman',yeti:'Yeti',skull:'Skeleton Swordsman',spirit:'Wandering Spirit',lich:'Grave Lich',voideye:'Void Eye',shade:'Void Shade',voidlord:'Void Overlord'};
 var EN_ADJ=['Forest','Cave','Sand','Flame','Frost','Cursed','Void'];
 var EN_ZONE=['Green Forest','Dark Cave','Desert','Volcano','Frozen Lands','Cursed Graveyard','Void Dimension'];
 var EN_SWN=['Sword','Axe','Spear','Staff','Bow','Hammer','Knife','Scythe'];
@@ -301,6 +302,7 @@ function buildCompounds(){
     for(var k in KNAME){if(!EN_KIND[k])continue;
       ZONES.forEach(function(z,i){if(!EN_ADJ[i])return;var e=EN_ADJ[i]+' '+EN_KIND[k];EN[KNAME[k]+z.adj]=e;EN['ราชา'+KNAME[k]+z.adj]=e+' King'})}
   }
+  if(typeof MNAME!=='undefined')for(var mk in MNAME)if(EN_MON[mk])EN[MNAME[mk]]=EN_MON[mk];
   // stage weapons: "ดาบแห่งป่าเขียว" = Sword of the Green Forest
   if(typeof SWN!=='undefined'&&typeof ZONES!=='undefined'){
     SWN.forEach(function(w,i){ZONES.forEach(function(z,j){if(EN_SWN[i]&&EN_ZONE[j])EN[w+'แห่ง'+z.n]=EN_SWN[i]+' of the '+EN_ZONE[j]})});
