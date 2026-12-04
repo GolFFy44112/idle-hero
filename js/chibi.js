@@ -2,7 +2,7 @@
 // Big-head chibi sprites built from hand-placed char maps, coloured from each hero's palette.
 // Side view (facing the monsters) for battle with idle / 4-frame walk / wind-up / lunge,
 // front view for cards and portraits. Weapons come from pxWeapon (pixel.js) and rotate around the hand.
-var CBW=30,CBH=34,CB_FOOT=33;
+var CBT=3,CBW=30,CBH=34+CBT,CB_FOOT=33+CBT; // CBT: headroom above the head for tall hats
 
 // ---- palette codes ----
 // h hair, H hair light, j hair dark | S skin, s skin shade, P blush, M mouth | E eye line, I iris, i glint
@@ -72,14 +72,16 @@ var CB_SIDE_HOOD=[
 "..32222sSSSSSSSMSS..",
 "...3222.sSSSSSSSs...",
 "....333...ssSSSs...."];
+// witch hat sits on top of the full head (hair rows 3+), tip bent back
 var CB_SIDE_WITCH=[
-"..........22........",
-".........2223.......",
-"........22223.......",
-".......222223.......",
-"......2222223.......",
-".....cccccccccc.....",
-"11222222222222222233"].concat(CB_SIDE_HAIR.slice(7));
+"..33................",
+"...333..............",
+"....3323............",
+"....32223...........",
+"...3222223..........",
+"...32222223.........",
+"..cccccccccccc......",
+".12222222222222223..."].concat(CB_SIDE_HAIR.slice(3));
 function cbVariant(base,row,line){var r=base.slice();r[row]=line;return r}
 var CB_SIDE_BAND=cbVariant(CB_SIDE_HAIR,4,"..cccccccccccccccc..");
 var CB_SIDE_MASK=CB_SIDE_HAIR.map(function(r,j){return j>=12?r.replace(/[SsPM]/g,'3'):r});
@@ -143,13 +145,14 @@ var CB_FRONT_HOOD=[
 "...322SSSS",
 "....3.ssSS"];
 var CB_FRONT_WITCH=[
-".........2",
-"........22",
-".......222",
-"......2222",
-".....22222",
-"....cccccc",
-"1122222222"].concat(CB_FRONT_HAIR.slice(7));
+".........3",
+"........33",
+"........32",
+".......322",
+"......3222",
+".....32222",
+"...ccccccc",
+"1122222222"].concat(CB_FRONT_HAIR.slice(3));
 var CB_FRONT_BAND=cbVariant(CB_FRONT_HAIR,4,"..cccccccc");
 var CB_FRONT_MASK=CB_FRONT_HAIR.map(function(r,j){return j>=12?r.replace(/[SsPM]/g,'3'):r});
 var CB_FRONT={hair:CB_FRONT_HAIR,helm:CB_FRONT_HELM,hood:CB_FRONT_HOOD,witch:CB_FRONT_WITCH,band:CB_FRONT_BAND,mask:CB_FRONT_MASK,horns:CB_FRONT_HAIR,halo:CB_FRONT_HAIR};
@@ -191,8 +194,9 @@ var CB_FRONT_ROBE=[
 var CB_FRONT_CAPE=[".........cc....",".......Ccc.....",".......Ccc.....","......Cccc.....","......Cccc.....","......Cccc.....","......Cccc.....",".....CCccc.....",".....CCccc.....",".....CCcc......",".....CC........"];
 var CB_WINGS=["V.............",".VV...........","VwwV..........","VwwwVV........","VwwwwwV.......",".VwwwwwV......","..WwwwwwV.....","...WWwwwwV....","......WwwV....",".........W...."];
 
+function cbStamp(g,rows,x,y){pxStamp(g,rows,x,y+CBT)}
 function cbMirror(rows){return rows.map(function(r){return r+r.split('').reverse().join('')})}
-function cbPut(g,x,y,c){x=Math.round(x);y=Math.round(y);if(y>=0&&y<g.length&&x>=0&&x<g[0].length&&c)g[y][x]=c}
+function cbPut(g,x,y,c){x=Math.round(x);y=Math.round(y)+CBT;if(y>=0&&y<g.length&&x>=0&&x<g[0].length&&c)g[y][x]=c}
 function cbLine(g,x0,y0,x1,y1,c,w){
   var n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*2+1;
   for(var i=0;i<=n;i++){var t=i/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;for(var d=0;d<w;d++)cbPut(g,x+d-(w-1)/2,y,c)}
@@ -212,7 +216,7 @@ function cbPose(pose,f){
 function cbSideGrid(hd,pose,f){
   var g=pxGrid(CBW,CBH),P=cbPose(pose,f),L=P.L,bob=L[4],hb=bob+((pose===0&&(f&1))?1:0),lean=P.lean||0;
   var flap=(f>>1)&1;
-  if(hd.wings){pxStamp(g,CB_WINGS.map(function(r){return r}),0,13+bob-flap)}
+  if(hd.wings){cbStamp(g,CB_WINGS.map(function(r){return r}),0,13+bob-flap)}
   if(hd.cape){
     var sw=(pose>=1&&pose<=4)?(pose%2?-1:0):0;
     for(var y=19;y<31;y++){var k=(y-19)/11,x0=Math.round(10-k*4+sw*k);for(var x=x0;x<13;x++)cbPut(g,x,y+bob,x===x0?'C':'c')}
@@ -237,10 +241,10 @@ function cbSideGrid(hd,pose,f){
   for(x=10;x<14;x++){cbPut(g,x+lean,19+bob,'3');cbPut(g,x-1+lean,20+bob,'3')}
   // head
   var head=CB_SIDE[hd.head]||CB_SIDE_HAIR,hy0=2+hb+(lean>0?1:0),hx0=5+lean;
-  if(hd.head==='witch')hy0-=4;
-  pxStamp(g,head,hx0,hy0);
-  if(hd.head==='horns')pxStamp(g,CB_SIDE_HORNS,hx0,hy0-2);
-  if(hd.head==='halo')pxStamp(g,CB_HALO,hx0,hy0-3-(f&1));
+  if(hd.head==='witch')hy0-=5;
+  cbStamp(g,head,hx0,hy0);
+  if(hd.head==='horns')cbStamp(g,CB_SIDE_HORNS,hx0,hy0-2);
+  if(hd.head==='halo')cbStamp(g,CB_HALO,hx0,hy0-3-(f&1));
   // front arm to the hand (weapon pivot)
   var H=P.hand;cbLine(g,14+lean,20+bob,H[0],H[1],'2',2);
   cbPut(g,H[0],H[1],'S');cbPut(g,H[0]+1,H[1],'S');cbPut(g,H[0],H[1]+1,'s');cbPut(g,H[0]+1,H[1]+1,'S');
@@ -250,14 +254,14 @@ function cbSideGrid(hd,pose,f){
 // ---- front sprite ----
 function cbFrontGrid(hd,f){
   var g=pxGrid(CBW,CBH),hb=f&1,flap=(f>>1)&1;
-  if(hd.wings){var wg=CB_WINGS.map(function(r){return r+Array(16-r.length+1).join('.')});pxStamp(g,cbMirror(wg.map(function(r){return r.substr(0,15)})),0,12-flap)}
-  if(hd.cape)pxStamp(g,cbMirror(CB_FRONT_CAPE),0,19);
-  pxStamp(g,cbMirror(hd.robe?CB_FRONT_ROBE:CB_FRONT_BODY),0,18);
+  if(hd.wings){var wg=CB_WINGS.map(function(r){return r+Array(16-r.length+1).join('.')});cbStamp(g,cbMirror(wg.map(function(r){return r.substr(0,15)})),0,12-flap)}
+  if(hd.cape)cbStamp(g,cbMirror(CB_FRONT_CAPE),0,19);
+  cbStamp(g,cbMirror(hd.robe?CB_FRONT_ROBE:CB_FRONT_BODY),0,18);
   var head=cbMirror((CB_FRONT[hd.head]||CB_FRONT_HAIR).map(function(r){return '.....'+r}));
-  var y0=2+hb;if(hd.head==='witch')y0-=4;
-  pxStamp(g,head,0,y0);
-  if(hd.head==='horns')pxStamp(g,cbMirror(CB_FRONT_HORNS.map(function(r){return '.....'+r})),0,y0-2);
-  if(hd.head==='halo')pxStamp(g,CB_HALO,5,y0-3);
+  var y0=2+hb;if(hd.head==='witch')y0-=5;
+  cbStamp(g,head,0,y0);
+  if(hd.head==='horns')cbStamp(g,cbMirror(CB_FRONT_HORNS.map(function(r){return '.....'+r})),0,y0-2);
+  if(hd.head==='halo')cbStamp(g,CB_HALO,5,y0-3);
   return {g:g,hand:[23,24]};
 }
 
@@ -324,7 +328,7 @@ function drawHeroModel(hd,o){
   else if(style==='cast')rot=ang-.35;
   else rot=wp.k==='gun'?ang+.37:ang-1.2;
   if(!front&&p<0&&wp.k!=='fist'&&wp.k!=='gun')rot+=.6; // side view: weapon leans toward the monsters, clear of the face
-  var hx=ox+(sp.hand[0]+1)*S4,hy=oy+(sp.hand[1]+1)*S4;
+  var hx=ox+(sp.hand[0]+1)*S4,hy=oy+(sp.hand[1]+CBT+1)*S4;
   if(wp.k==='fist')hx+=ext;else{hx+=Math.sin(rot)*ext;hy-=Math.cos(rot)*ext}
   if(p>=.3&&p<.75&&style==='swing'){
     ctx.save();ctx.globalAlpha=.55*al*(1-(p-.3)/.45);ctx.strokeStyle=wp.c;ctx.lineWidth=12;ctx.lineCap='butt';ctx.beginPath();ctx.arc(hx,hy,15*S4,-.95-Math.PI/2,ang-.55-Math.PI/2);ctx.stroke();ctx.restore();
