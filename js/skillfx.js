@@ -53,6 +53,11 @@ var SKFX=(function(){
     if(e.b){for(var b=0;b<8;b++)pp.push({x:HX+rnd(-34,34),y:GY-rnd(0,40),vx:0,vy:-rnd(60,120),life:0,max:rnd(.6,1),g:0,drag:0,P:pal(col),s:PX,shape:'arrow',seed:b})}
     if(e.gd)emit(HX+40,GY-80,4,'#ffd24d',10,140);
     if(!off)emit(HX,GY-60,el,col,14,120);
+    // higher star heroes cast with extra golden sparkle
+    var hst=(typeof HS==='function'&&HS()&&HS().star)||1;
+    if(hst>=3)emit(HX,GY-40,4,'#ffd24d',hst*4,110);
+    if(hst>=4)for(var sn=0;sn<hst-2;sn++)add({k:'star',x:HX+rnd(-30,30),y:GY-rnd(40,90),col:'#ffd24d',max:.35,L:hst>=5?14:10});
+    if(hst>=5)add({k:'ultring',x:HX,y:GY-60,col:'#ffd24d',max:.5});
     // chibi signature visuals (as in the approved samples)
     var mx=G.m?G.m.x-10:MX;
     if(sd.fx==='slash'){

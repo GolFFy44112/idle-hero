@@ -63,7 +63,7 @@ function drawHero(){
   var p=G.hAnim>=0?G.hAnim/G.hDur:-1;
   var lunge=(p>=0&&(style==='swing'||style==='thrust'))?Math.sin(clamp(p,0,1)*Math.PI)*26:0;
   var dead=G.state==='hdead';
-  drawHeroModel(hd,{x:HX+lunge,y:GY,t:G.time,walking:G.state==='walk',p:p,hurt:G.hurt,dead:dead,deadT:G.stT,sig:hs.sig,shield:!!G.shield});
+  drawHeroModel(hd,{x:HX+lunge,y:GY,t:G.time,walking:G.state==='walk',p:p,hurt:G.hurt,dead:dead,deadT:G.stT,sig:hs.sig,star:hs.star,shield:!!G.shield});
   // buff glows
   var bi=0;for(var b in G.buffs){ctx.globalAlpha=.5+.3*Math.sin(G.time*8);ctx.fillStyle={atk:'#ff6b4a',spd:'#6fd3ff',crit:'#ffd24d',cdmg:'#ff9a3a'}[b]||'#fff';ctx.beginPath();ctx.arc(HX-26+bi*14,GY-135,4,0,6.3);ctx.fill();bi++}
   ctx.globalAlpha=1;
@@ -172,7 +172,7 @@ function render(){
 // ================= PORTRAITS =================
 var portCache={};
 function portrait(i,locked){
-  var key=i+(locked?'L':'U');if(portCache[key])return portCache[key];
+  var pst=(!locked&&S.heroes[i]&&S.heroes[i].star)||1,key=i+(locked?'L':'U')+pst;if(portCache[key])return portCache[key];
   var c=document.createElement('canvas');c.width=120;c.height=150;
   var save=ctx;ctx=c.getContext('2d');
   var hd=HEROES[i],g=ctx.createLinearGradient(0,0,0,150);
@@ -180,7 +180,7 @@ function portrait(i,locked){
   var rg=ctx.createRadialGradient(60,90,5,60,90,70);rg.addColorStop(0,RCOL[hd.r]+'55');rg.addColorStop(1,'transparent');ctx.fillStyle=rg;ctx.fillRect(0,0,120,150);
   if(locked&&'filter' in ctx)ctx.filter='brightness(0)';
   if(locked)ctx.globalAlpha=.55;
-  drawHeroModel(hd,{x:60,y:144,t:.4,sig:10,px:3,front:true});
+  drawHeroModel(hd,{x:60,y:144,t:.4,sig:10,px:3,front:true,star:pst});
   ctx.filter='none';ctx.globalAlpha=1;
   ctx.fillStyle=RCOL[hd.r];ctx.font='700 11px sans-serif';ctx.textAlign='left';
   var url=c.toDataURL();ctx=save;portCache[key]=url;return url;
