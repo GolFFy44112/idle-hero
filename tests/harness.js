@@ -43,6 +43,8 @@ function loadGame(opts) {
     uiDirty: false, buildSkills: noop, refreshUI: noop, renderAll: noop, refreshCd: noop,
     // result screens live in summon.js (UI only)
     showResults: noop, showResultsX: noop, showGearPull: noop,
+    // canvas portraits (draw.js)
+    portrait: () => '',
   };
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);

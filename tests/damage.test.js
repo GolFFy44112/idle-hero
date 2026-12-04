@@ -61,7 +61,7 @@ test('element advantage and boss bonus apply', () => {
   const m = setupFight(g, 10);
   assert.ok(m.boss);
   m.el = g.BEATS[g.HD().el]; // hero's element beats monster
-  g.S.eq.ring = { slot: 'ring', main: { s: 'boss', v: 0.5 }, af: [], enh: 0 };
+  g.EQ().ring = { slot: 'ring', main: { s: 'boss', v: 0.5 }, af: [], enh: 0 };
   g.markDirty();
   g.setRandom([0.99, 0.5]);
   close(g.dealDamage(100, 'atk'), 100 * 1.5 * 1.5);

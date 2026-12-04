@@ -6,7 +6,7 @@ var SKFX=(function(){
   var PX=4;            // size of one "pixel" block on the canvas
   var list=[];         // timed effects {k,t,max,...}
   var pp=[];           // pixel particles
-  var A={cast:0,castMax:1,ult:0,ultMax:1,col:'#ffffff',hitstop:0};
+  var A={ult:0,ultMax:1,col:'#ffffff',hitstop:0};
 
   // ---------- colour helpers ----------
   function hex(c){c=c.replace('#','');if(c.length===3)c=c[0]+c[0]+c[1]+c[1]+c[2]+c[2];var n=parseInt(c,16);return [n>>16&255,n>>8&255,n&255]}
@@ -42,9 +42,10 @@ var SKFX=(function(){
   function add(o){o.t=0;o.max=o.max||.4;o.P=pal(o.col||'#ffffff');list.push(o);return o}
 
   // a skill is cast: pose, magic circle, charge, ult cinematic, self effects
-  function cast(i,sd,hd,e,off){
-    var ult=i===2,col=sd.col,el=hd.el;
-    A.cast=A.castMax=ult?.75:.45;A.col=col;
+  // mb: the team member casting (its x position and pose timer)
+  function cast(i,sd,hd,e,off,mb){
+    var ult=i===2,col=sd.col,el=hd.el,HX=mb?mb.x:window.HX;
+    if(mb)mb.cast=mb.castMax=ult?.75:.45;A.col=col;
     add({k:'circle',x:HX,y:GY-2,col:col,max:ult?1.3:.9,r:ult?62:46});
     towards(HX+28,GY-82,col,ult?26:12,ult?.45:.3);
     if(ult){A.ult=A.ultMax=1.4;G.flash=0;add({k:'ultring',x:HX,y:GY-60,col:col,max:.6});G.shake=Math.max(G.shake,8)}
@@ -54,7 +55,7 @@ var SKFX=(function(){
     if(e.gd)emit(HX+40,GY-80,4,'#ffd24d',10,140);
     if(!off)emit(HX,GY-60,el,col,14,120);
     // higher star heroes cast with extra golden sparkle
-    var hst=(typeof HS==='function'&&HS()&&HS().star)||1;
+    var hsc=mb&&S.heroes[mb.id],hst=(hsc&&hsc.star)||((typeof HS==='function'&&HS()&&HS().star)||1);
     if(hst>=3)emit(HX,GY-40,4,'#ffd24d',hst*4,110);
     if(hst>=4)for(var sn=0;sn<hst-2;sn++)add({k:'star',x:HX+rnd(-30,30),y:GY-rnd(40,90),col:'#ffd24d',max:.35,L:hst>=5?14:10});
     if(hst>=5)add({k:'ultring',x:HX,y:GY-60,col:'#ffd24d',max:.5});
@@ -62,7 +63,7 @@ var SKFX=(function(){
     var mx=G.m?G.m.x-10:MX;
     if(sd.fx==='slash'){
       add({k:'wave',x:HX+34,y:GY-58,x2:mx,col:col,max:ult?.42:.32,R:ult?40:28});
-      if(hd.role==='spd'||hd.role==='dps')add({k:'ghost',hd:hd,col:col,max:.35});
+      if(hd.role==='spd'||hd.role==='dps')add({k:'ghost',hd:hd,x:HX,col:col,max:.35});
     }
     if(sd.fx==='rain'||(sd.fx==='burst'&&ult)){
       for(var n=0;n<3;n++)add({k:'flame',x:mx-40+n*36,col:col,max:.75,delay:.12*n,h:ult?130:95});
@@ -79,20 +80,20 @@ var SKFX=(function(){
     popLastText(big?1.9:1.35);
   }
   // normal attack connected
-  function basic(style,hd,m){
-    if(!m)return;var x=m.x-10,y=GY-55*m.sc;
+  function basic(style,hd,m,hx){
+    if(!m)return;var x=m.x-10,y=GY-55*m.sc,HX=hx||window.HX;
     if(style==='swing'||style==='thrust')add({k:'slash',x:x,y:y,col:hd.wp.c,max:.16,r:style==='thrust'?22:34,w:8,ang:style==='thrust'?0:rnd(-.5,.5),flat:style==='thrust'});
     else add({k:'proj',x:HX+52,y:GY-72,x2:x,y2:y,col:hd.wp.c,max:.16,small:1,arrow:hd.wp.k==='bow'});
     m._kb=Math.min(1.4,(m._kb||0)+.25);
     emit(x,y,hd.el,hd.wp.c,4,120);
   }
   // a monster hit the hero
-  function hurt(){add({k:'claw',x:HX+6,y:GY-70,col:'#ff6b8a',max:.2})}
+  function hurt(hx){add({k:'claw',x:(hx||HX)+6,y:GY-70,col:'#ff6b8a',max:.2})}
   function popLastText(s){for(var i=parts.length-1;i>=0;i--){var q=parts[i];if(q.t==='text'&&!q.pop&&q.life<.05){q.pop=q.size;q.popS=s;return}}}
 
   // ---------- update ----------
   function tick(dt){
-    A.cast=Math.max(0,A.cast-dt);A.ult=Math.max(0,A.ult-dt);
+    A.ult=Math.max(0,A.ult-dt);
     for(var i=list.length-1;i>=0;i--){var f=list[i];f.t+=dt;
       if((f.k==='proj'&&!f.small)||f.k==='drop'){var h=head(f);if(Math.random()<.8)pp.push({x:h.x,y:h.y,vx:rnd(-20,20),vy:rnd(-20,20),life:0,max:.3,g:(PHYS[f.el]||PHYS[0]).g*.3,drag:0,P:f.P,s:PX,seed:i})}
       if(f.t>=f.max)list.splice(i,1)}
@@ -151,7 +152,7 @@ var SKFX=(function(){
     }else if(f.k==='ghost'){ // afterimages behind the hero for fast slashes
       if(typeof cbSprite==='function'){var sp=cbSprite(f.hd,6,0),S4=3;
         for(var g=1;g<=3;g++){ctx.globalAlpha=(1-k)*(.5-g*.12);if('filter' in ctx)ctx.filter='brightness(1.9) saturate(.3)';
-          ctx.drawImage(sp.c,HX-g*16-CBW*S4/2,GY-CB_FOOT*S4,CBW*S4,CBH*S4)}
+          ctx.drawImage(sp.c,(f.x||HX)-g*16-CBW*S4/2,GY-CB_FOOT*S4,CBW*S4,CBH*S4)}
         if('filter' in ctx)ctx.filter='none';ctx.globalAlpha=1}
     }else if(f.k==='flame'){ // fire / element pillar rising from the ground
       var kt=clamp((f.t-(f.delay||0))/(f.max-(f.delay||0)),0,1);if(kt<=0)return;
@@ -159,7 +160,7 @@ var SKFX=(function(){
       for(var fx2=-wd;fx2<=wd;fx2+=PX){var edge=Math.abs(fx2)/wd,top=hg*(1-edge*edge)*(.85+.15*hh(fx2,Math.floor(G.time*20)));
         for(var fy=0;fy<top;fy+=PX){var u3=fy/Math.max(1,top),ci=edge>.7?3:(u3>.75?0:(edge<.35?1:2));sq(f.x+fx2,GY-fy,PX,P[ci])}}
       ring(f.x,GY-2,wd+6,P[2],1,.25);
-    }else if(f.k==='aura'){ctx.globalAlpha=1-k;ring(HX,GY-55,30+34*ease(k),P[1],1,1.35);ctx.globalAlpha=1}
+    }else if(f.k==='aura'){ctx.globalAlpha=1-k;ring(f.x||HX,GY-55,30+34*ease(k),P[1],1,1.35);ctx.globalAlpha=1}
   }
   // ground layer: drawn right after the background, behind every character
   function drawGround(){
@@ -182,8 +183,9 @@ var SKFX=(function(){
       if(p.shape==='plus')plus(p.x,p.y,p.P[ci]);else if(p.shape==='arrow')arrow(p.x,p.y,p.P[Math.min(2,ci)]);else sq(p.x,p.y,u>.6?PX:p.s,p.P[ci])}
     ctx.globalAlpha=1;
     // persistent status visuals
-    if(G.shield&&G.state!=='hdead'){var c=pal('#7fb2ff');for(var s=0;s<5;s++){var a=G.time*2+s*1.257;sq(HX+Math.cos(a)*40,GY-55+Math.sin(a)*64,PX,s%2?c[0]:c[1])}}
-    var bi=0;for(var b in G.buffs){if(Math.random()<.25){var bc={atk:'#ff6b4a',spd:'#6fd3ff',crit:'#ffd24d',cdmg:'#ff9a3a'}[b]||'#ffffff';pp.push({x:HX+rnd(-26,26),y:GY-rnd(0,30),vx:0,vy:-70,life:0,max:.6,g:0,drag:0,P:pal(bc),s:PX,shape:bi%2?'arrow':'sq',seed:bi})}bi++}
+    var fm=frontMember();
+    if(G.shield&&G.state!=='hdead'&&fm){var c=pal('#7fb2ff');for(var s=0;s<5;s++){var a=G.time*2+s*1.257;sq(fm.x+Math.cos(a)*40,GY-55+Math.sin(a)*64,PX,s%2?c[0]:c[1])}}
+    var al=teamAlive(),bi=0;for(var b in G.buffs){if(al.length&&Math.random()<.25){var bc={atk:'#ff6b4a',spd:'#6fd3ff',crit:'#ffd24d',cdmg:'#ff9a3a'}[b]||'#ffffff';pp.push({x:al[Math.floor(Math.random()*al.length)].x+rnd(-26,26),y:GY-rnd(0,30),vx:0,vy:-70,life:0,max:.6,g:0,drag:0,P:pal(bc),s:PX,shape:bi%2?'arrow':'sq',seed:bi})}bi++}
     var m=G.m;if(m&&m.stun>0&&G.state==='fight'){var top=GY-(m.boss?190:112)*(m.boss?1:m.sc);for(var st=0;st<3;st++){var sa=G.time*5+st*2.09;plus(m.x+Math.cos(sa)*22,top+Math.sin(sa)*6,st===0?'#ffffff':'#ffe14a')}}
     // ult letterbox
     if(A.ult>0){var u2=A.ult/A.ultMax,bh=Math.round(28*Math.min(1,(1-u2)*7)*Math.min(1,u2*4)/PX)*PX;ctx.fillStyle='#000';ctx.fillRect(0,0,W,bh);ctx.fillRect(0,H-bh,W,bh)}
@@ -191,12 +193,12 @@ var SKFX=(function(){
 
   // ---------- character animation transforms (on top of whatever sprite is drawn) ----------
   function around(x,y,rot,sx,sy,dx,dy){ctx.translate(x+(dx||0),y+(dy||0));ctx.rotate(rot);ctx.scale(sx,sy);ctx.translate(-x,-y)}
-  function heroXf(){
+  function heroXf(mb){
     var rot=0,sx=1,sy=1,dy=0,dx=0; // basic attack/walk frames belong to the sprite code
-    if(G.state==='hdead')return [0,1,1,0,0];
-    if(A.cast>0){var c=1-A.cast/A.castMax,ult=A.castMax>.6,j=Math.sin(c*Math.PI);
+    if(G.state==='hdead'||mb.dead)return [0,1,1,0,0];
+    if(mb.cast>0){var c=1-mb.cast/mb.castMax,ult=mb.castMax>.6,j=Math.sin(c*Math.PI);
       dy=-j*(ult?24:10);sx=1+(c<.2?-.08:.05*j);sy=1+(c<.2?.1:-.03*j);rot=-.06*j}
-    if(G.hurt>0){rot-=.12*G.hurt;dx-=6*G.hurt}
+    if(mb.hurt>0){rot-=.12*mb.hurt;dx-=6*mb.hurt}
     return [rot,sx,sy,dx,dy];
   }
   function monXf(m){
@@ -210,10 +212,10 @@ var SKFX=(function(){
 
 // ---- hook into the game loop / renderer without editing sprite code ----
 (function(){
-  var _update=update,_bg=drawBG,_hero=drawHero,_mon=drawMonster,_fx=drawFx;
+  var _update=update,_bg=drawBG,_hero=drawMember,_mon=drawMonster,_fx=drawFx;
   update=function(dt){dt=SKFX.hitstop(dt);_update(dt);SKFX.tick(dt)};
   drawBG=function(){_bg.apply(this,arguments);SKFX.drawGround()};
-  drawHero=function(){var x=SKFX.heroXf();ctx.save();SKFX.around(HX,GY,x[0],x[1],x[2],x[3],x[4]);_hero.apply(this,arguments);ctx.restore()};
+  drawMember=function(mb){var x=SKFX.heroXf(mb);ctx.save();SKFX.around(mb.x,GY,x[0],x[1],x[2],x[3],x[4]);_hero.apply(this,arguments);ctx.restore()};
   drawMonster=function(m){var x=SKFX.monXf(m);ctx.save();SKFX.around(m.x,GY,x[0],x[1],x[2],x[3],x[4]);_mon.apply(this,arguments);ctx.restore()};
   drawFx=function(){_fx.apply(this,arguments);SKFX.drawTop()};
 })();

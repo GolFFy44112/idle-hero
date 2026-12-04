@@ -38,11 +38,24 @@ function skCost(i,lv){return Math.floor(80*Math.pow(1.6,lv)*[1,2.5,6][i]*scl())}
 function sigCost(lv){return Math.floor(200*Math.pow(1.45,lv)*scl())}
 var SKMAX=10,SIGMAX=20;
 
+var TSLOTN=['หน้า','กลาง','หลัง'];
+// battle team: 3 slots, front takes the monster's hits
+function teamHTML(){
+  var t=teamIds(),h='<div class="card"><h2>⚔️ ทีมต่อสู้ ('+t.length+'/'+TEAM_MAX+')</h2><div class="team">';
+  for(var k=0;k<TEAM_MAX;k++){
+    var id=t[k];
+    if(id===undefined){h+='<div class="tslot empty"><div class="tsl">'+(k+1)+' · '+TSLOTN[k]+'</div><div class="tse">➕</div><div class="hn">ว่าง</div><div class="hs">แตะตัวละครด้านล่าง</div></div>';continue}
+    var hd=HEROES[id],hs=S.heroes[id];
+    h+='<div class="tslot r'+hd.r+'" data-act="selhero" data-id="'+id+'"><div class="tsl">'+(k+1)+' · '+TSLOTN[k]+'</div><img src="'+portrait(id)+'"><div class="hn" style="color:'+RCOL[hd.r]+'">'+ELEMS[hd.el].ic+hd.n+'</div><div class="hs">Lv.'+hs.lv+' '+stars(hs.star)+'</div></div>';
+  }
+  h+='</div><div class="row" style="justify-content:space-between;align-items:center;margin-top:6px"><div class="info">พลังทีม <b>'+fmt(heroPower())+'</b> · ตัวหน้าโดนมอนตีก่อน · ตัวในทีมได้ EXP เต็ม</div><button class="btn sm blue" data-act="autoteam">🤖 จัดทีมอัตโนมัติ</button></div></div>';
+  return h;
+}
 function rosterHTML(){
-  var h='<div class="card"><h2>🧑‍🤝‍🧑 ตัวละคร ('+Object.keys(S.heroes).length+'/30) · แตะเพื่อดูรายละเอียดและอัปเกรด</h2><div class="grid">';
+  var h=teamHTML()+'<div class="card"><h2>🧑‍🤝‍🧑 ตัวละคร ('+Object.keys(S.heroes).length+'/30) · แตะเพื่อดูรายละเอียดและอัปเกรด</h2><div class="grid">';
   HEROES.forEach(function(hd,i){
-    var own=S.heroes[i],cls='hc r'+hd.r+(own?'':' lk')+(S.sel===i?' sel':'')+(S.active===i?' act':'');
-    h+='<div class="'+cls+'" data-act="selhero" data-id="'+i+'"><img src="'+portrait(i,!own)+'"><span class="rb" style="color:'+RCOL[hd.r]+'">'+RN[hd.r]+'</span><div class="hn">'+(own?ELEMS[hd.el].ic+hd.n:'???')+'</div><div class="hs">'+(own?stars(own.star):'🔒')+'</div></div>';
+    var own=S.heroes[i],ti=S.team.indexOf(i),cls='hc r'+hd.r+(own?'':' lk')+(S.sel===i?' sel':'')+(ti>=0?' act':'');
+    h+='<div class="'+cls+'" data-act="selhero" data-id="'+i+'"><img src="'+portrait(i,!own)+'"><span class="rb" style="color:'+RCOL[hd.r]+'">'+RN[hd.r]+'</span>'+(ti>=0?'<span class="tb">'+(ti+1)+'</span>':'')+'<div class="hn">'+(own?ELEMS[hd.el].ic+hd.n:'???')+'</div><div class="hs">'+(own?stars(own.star):'🔒')+'</div></div>';
   });
   return h+'</div></div>';
 }
@@ -56,7 +69,13 @@ function detailHTML(extra){
   h+='<div style="color:var(--acc);font-size:15px">'+stars(hs.star)+'</div>';
   h+='<div class="info">เลเวล <b>'+hs.lv+'</b> / '+cap+(hs.lv<cap?' · EXP '+fmt(hs.exp)+' / '+fmt(need):' (เต็ม — เพิ่มดาวเพื่อขยาย)')+'</div><div class="bar"><i style="width:'+pc+'%"></i></div>';
   h+='<div class="info">พลังพื้นฐาน: โจมตี <b>x'+(R[0]*RSCALE[hd.r]).toFixed(2)+'</b> · HP <b>x'+(R[1]*RSCALE[hd.r]).toFixed(2)+'</b> · ความเร็ว <b>x'+(R[2]*(1+.04*hd.r)).toFixed(2)+'</b> · ดาว <b>+'+Math.round(15*(hs.star-1))+'%</b> · เลเวล <b>x'+Math.pow(1.045,hs.lv-1).toFixed(2)+'</b></div>';
-  h+='<div style="margin-top:8px">'+(S.active===i?'<button class="btn sm no">⚔️ อยู่ในสนามแล้ว</button>':'<button class="btn sm blue" data-act="setact" data-id="'+i+'">⚔️ ส่งลงสนาม</button>')+'</div>';
+  // team controls: put this hero into slot 1/2/3 (swaps if already in the team)
+  var ti=S.team.indexOf(i),tl=S.team.length;
+  h+='<div class="teambtns"><span class="info">'+(ti>=0?'⚔️ อยู่ในทีม':'ใส่ทีม:')+'</span>';
+  for(var k=0;k<TEAM_MAX;k++){var on=ti===k,ok=k<=tl-(ti>=0?1:0);
+    h+='<button class="btn sm'+(on?' on no':(ok?' blue':' no'))+'" data-act="teamput" data-id="'+i+'" data-slot="'+k+'">'+(k+1)+' · '+TSLOTN[k]+'</button>'}
+  if(ti>=0&&tl>1)h+='<button class="btn sm" data-act="teamrm" data-id="'+i+'">ออกจากทีม</button>';
+  h+='</div>';
   h+='</div></div>';
   // signature weapon
   var sc=sigCost(hs.sig);
@@ -73,8 +92,8 @@ function detailHTML(extra){
 function renderHeroes(){$('p-heroes').innerHTML=rosterHTML();if($('heroPop')&&$('modal').classList.contains('on'))heroPop()}
 // hero detail opens as a popup instead of sitting below the roster
 function eqSummaryHTML(){
-  var h='<div class="skr" style="margin-top:10px"><div class="ic">🎒</div><div class="mid"><div class="nm">อุปกรณ์ที่สวมอยู่ (ใช้ร่วมกันทั้งทีม)</div><div class="ds eqmini">';
-  SO.forEach(function(sl){var it=S.eq[sl];h+='<span title="'+SLOTN[sl]+'" style="border-color:'+(it?GCOL[it.r]:'var(--line)')+'">'+SLOTI[sl]+(it?'<b style="color:'+GCOL[it.r]+'">'+(it.enh?'+'+it.enh:'')+'</b>':'<i>ว่าง</i>')+'</span>'});
+  var eq=EQ(S.sel),h='<div class="skr" style="margin-top:10px"><div class="ic">🎒</div><div class="mid"><div class="nm">อุปกรณ์ที่สวมอยู่</div><div class="ds eqmini">';
+  SO.forEach(function(sl){var it=eq[sl];h+='<span title="'+SLOTN[sl]+'" style="border-color:'+(it?GCOL[it.r]:'var(--line)')+'">'+SLOTI[sl]+(it?'<b style="color:'+GCOL[it.r]+'">'+(it.enh?'+'+it.enh:'')+'</b>':'<i>ว่าง</i>')+'</span>'});
   return h+'</div></div><button class="btn sm blue" data-act="gotogear">จัดการ</button></div>';
 }
 function heroPop(){
@@ -91,11 +110,18 @@ function renderGacha(){
   $('p-gacha').innerHTML=h;
 }
 function renderAll(){renderHeroes();renderPets();renderGacha();renderGear();renderDungeon();renderQuests();renderShop();buildSkills();refreshUI()}
+// skill bar: one group per team member (portrait + its 3 skills); a solo hero keeps the full-size buttons
 function buildSkills(){
-  var hd=HD(),hs=HS(),h='';
-  hd.sk.forEach(function(sd,i){
-    var lock=hs.lv<UNLOCK[i];
-    h+='<button class="skill'+(lock?' lock':'')+'" data-act="cast" data-i="'+i+'"><span class="ico">'+sd.ic+'</span><span class="sn">'+sd.n+'<small>'+(lock?'🔒 Lv.'+UNLOCK[i]:'Lv.'+hs.sk[i]+' · '+sd.cd+'s')+'</small></span><kbd>'+KEYS[i]+'</kbd><div class="cdv"></div></button>';
+  if(G.tm.length!==teamIds().length)syncTeam();
+  var h='',solo=G.tm.length<=1;
+  G.tm.forEach(function(mb,si){
+    var hd=HEROES[mb.id],hs=S.heroes[mb.id];
+    h+='<div class="skgrp'+(solo?' solo':'')+'" data-s="'+si+'">'+(solo?'':'<img src="'+portrait(mb.id)+'" title="'+hd.n+'">');
+    hd.sk.forEach(function(sd,i){
+      var lock=hs.lv<UNLOCK[i],sub=lock?'🔒 Lv.'+UNLOCK[i]:'Lv.'+hs.sk[i]+' · '+sd.cd+'s';
+      h+='<button class="skill'+(lock?' lock':'')+'" data-act="cast" data-i="'+i+'" data-s="'+si+'" title="'+sd.n+' · '+sub+'"><span class="ico">'+sd.ic+'</span>'+(solo?'<span class="sn">'+sd.n+'<small>'+sub+'</small></span>':'')+'<kbd>'+KEYS[si*3+i]+'</kbd><div class="cdv"></div></button>';
+    });
+    h+='</div>';
   });
   h+='<button class="tog'+(S.auto?' on':'')+'" data-act="auto">🤖 สกิลออโต้</button><button class="tog'+(S.farm?' on':'')+'" data-act="farm">🔁 ฟาร์มด่านนี้</button>';
   h+=speedHTML();
@@ -120,8 +146,10 @@ function refreshUI(){
     if(n<=0){e.ds.textContent=u.d(L).split('→')[0];e.pr.textContent='MAX';e.el.className='up max no';return}
     var c=costN(u,n);e.ds.textContent=u.d(L)+(n>1?'  (+'+n+' เลเวล)':'');e.pr.textContent=fmt(c)+' 🪙';e.el.className='up '+(S.gold>=c?'can':'no');
   });
-  var s=stats(),hd=HD(),hs=HS(),dps=s.atk*s.spd*(1+s.crit*(s.cd-1));
-  $('stats').innerHTML='ตัวละครในสนาม: <b style="color:'+RCOL[hd.r]+'">'+hd.n+'</b> Lv.<b>'+hs.lv+'</b> '+stars(hs.star)+'<br>ดาเมจ/วิ (เฉลี่ย ไม่รวมสกิล): <b>'+fmt(dps)+'</b><br>โจมตี: <b>'+fmt(s.atk)+'</b> · ความเร็ว: <b>'+s.spd.toFixed(2)+'</b>/วิ<br>HP สูงสุด: <b>'+fmt(s.hp)+'</b><br>คริติคอล: <b>'+Math.round(s.crit*100)+'%</b> x<b>'+s.cd.toFixed(2)+'</b> · ทอง: <b>x'+s.gm.toFixed(2)+'</b><br>มอนที่ปราบทั้งหมด: <b>'+fmt(S.kills)+'</b>';
+  var s=stats(),st='';
+  teamIds().forEach(function(id,k){var hd=HEROES[id],hs=S.heroes[id],si=stats(id);
+    st+=(k+1)+'. <b style="color:'+RCOL[hd.r]+'">'+ELEMS[hd.el].ic+hd.n+'</b> Lv.<b>'+hs.lv+'</b> · โจมตี <b>'+fmt(si.atk)+'</b> x<b>'+si.spd.toFixed(2)+'</b>/วิ · HP <b>'+fmt(si.hp)+'</b> · คริ <b>'+Math.round(si.crit*100)+'%</b><br>'});
+  setHTML($('stats'),st+'ดาเมจ/วิ ทั้งทีม (เฉลี่ย ไม่รวมสกิล): <b>'+fmt(teamDps())+'</b> · HP รวม: <b>'+fmt(teamHp())+'</b><br>ทอง: <b>x'+s.gm.toFixed(2)+'</b> · มอนที่ปราบทั้งหมด: <b>'+fmt(S.kills)+'</b>');
   var g=prestigeGain();$('pGain').textContent=fmt(g);$('pBonus').textContent='+'+Math.round(S.souls*10)+'%';$('prestBtn').disabled=S.runMax<20||g<1;
   $('prestBtn').classList.toggle('no',S.runMax<20||g<1);
   // affordability marks
@@ -132,21 +160,24 @@ function refreshUI(){
   uiDirty=false;
 }
 function refreshCd(){
-  var hd=HD(),b=document.querySelectorAll('#skills .skill');
-  for(var i=0;i<b.length;i++){var cd=hd.sk[i].cd,ov=b[i].querySelector('.cdv');ov.style.height=(G.cds[i]>0?(G.cds[i]/cd*100):0)+'%'}
+  var b=document.querySelectorAll('#skills .skill');
+  for(var i=0;i<b.length;i++){var mb=G.tm[+b[i].dataset.s],k=+b[i].dataset.i;if(!mb)continue;
+    var cd=HEROES[mb.id].sk[k].cd,ov=b[i].querySelector('.cdv');ov.style.height=(mb.dead?100:(mb.cds[k]>0?(mb.cds[k]/cd*100):0))+'%'}
 }
 function setTab(t){
   tab=t;[].forEach.call(document.querySelectorAll('.tab'),function(b){b.classList.toggle('on',b.dataset.tab===t)});
   [].forEach.call(document.querySelectorAll('.pane'),function(p){p.classList.toggle('on',p.id==='p-'+t)});
   if(t==='heroes')renderHeroes();if(t==='gacha')renderGacha();if(t==='gear')renderGear();if(t==='pets')renderPets();if(t==='dungeon')renderDungeon();if(t==='quests'){lastQKey='';renderQuests()}if(t==='shop')renderShop();
 }
-function setActive(id){
-  var old=heroMax(),ratio=G.hp/old;S.active=id;S.sel=id;G.cds=[0,0,0];G.buffs={};G.shield=null;G.q=[];markDirty();G.hp=Math.min(ratio*heroMax(),heroMax());
-  buildSkills();renderHeroes();refreshUI();toast('⚔️ ส่ง '+HEROES[id].n+' ลงสนาม');
+function teamChanged(){syncTeam();buildSkills();renderHeroes();refreshUI();save()}
+function setActive(id){setTeamSlot(id,0)}
+function setTeamSlot(id,slot){
+  var was=inTeam(id);if(!teamPut(id,slot))return;
+  teamChanged();if(!was)toast('⚔️ ส่ง '+HEROES[id].n+' ลงสนาม');
 }
 function equipItem(id){
   var ix=S.inv.findIndex(function(x){return x.id===id});if(ix<0)return;
-  var it=S.inv.splice(ix,1)[0],cur=S.eq[it.slot];S.eq[it.slot]=it;if(cur)S.inv.push(cur);markDirty();renderGear();refreshUI();
+  var eq=EQ(gearHero()),it=S.inv.splice(ix,1)[0],cur=eq[it.slot];eq[it.slot]=it;if(cur)S.inv.push(cur);markDirty();renderGear();refreshUI();
 }
 // global click delegation
 document.addEventListener('click',function(ev){
@@ -157,14 +188,17 @@ document.addEventListener('click',function(ev){
   var id=+t.dataset.id;
   if(extraClick(a,t))return;
   switch(a){
-   case 'cast':castSkill(+t.dataset.i);break;
+   case 'cast':castSkill(+t.dataset.i,+t.dataset.s||0);break;
    case 'auto':S.auto=!S.auto;buildSkills();break;
    case 'speed':{var sn=+t.dataset.n;if(setSpeed(sn)){spdKey='';buildSkills();toast('⏩ ความเร็ว x'+sn)}else toast('🔒 ปลดล็อกเมื่อไปถึงด่าน '+SPEED_UNLOCK[sn]);break}
    case 'farm':S.farm=!S.farm;buildSkills();break;
    case 'selhero':S.sel=id;renderHeroes();heroPop();break;
    case 'herostep':S.sel=(S.sel+(+t.dataset.d)+HEROES.length)%HEROES.length;renderHeroes();heroPop();break;
-   case 'gotogear':$('modal').classList.remove('on');setTab('gear');break;
+   case 'gotogear':$('modal').classList.remove('on');gearSel=S.sel;setTab('gear');break;
    case 'setact':if(S.heroes[id])setActive(id);break;
+   case 'teamput':if(S.heroes[id])setTeamSlot(id,+t.dataset.slot);break;
+   case 'teamrm':if(teamRemove(id)){teamChanged();toast('↩️ '+HEROES[id].n+' ออกจากทีม')}break;
+   case 'autoteam':autoTeam();teamChanged();toast('🤖 จัดทีมที่แข็งที่สุดแล้ว');break;
    case 'sigup':{var hs=S.heroes[id],c=sigCost(hs.sig);if(S.gold>=c&&hs.sig<SIGMAX){S.gold-=c;hs.sig++;markDirty();renderHeroes();refreshUI()}break}
    case 'skup':{var h2=S.heroes[id],k=+t.dataset.k,c2=skCost(k,h2.sk[k]);if(S.gold>=c2&&h2.sk[k]<SKMAX){S.gold-=c2;h2.sk[k]++;renderHeroes();buildSkills();refreshUI()}break}
    case 'pull1':doPull(1);break;
@@ -172,19 +206,19 @@ document.addEventListener('click',function(ev){
    case 'closem':$('modal').classList.remove('on');if(smRun)smEnd(smRun);break;
    case 'equip':equipItem(id);break;
    case 'sell':{var ix=S.inv.findIndex(function(x){return x.id===id});if(ix>=0){S.gold+=sellVal(S.inv[ix]);S.inv.splice(ix,1);renderGear();refreshUI()}break}
-   case 'enh':{var it=S.eq[t.dataset.slot],ec=it&&enhCost(it);if(it&&it.enh<ENHMAX&&S.gold>=ec){S.gold-=ec;it.enh++;markDirty();renderGear();refreshUI()}break}
+   case 'enh':{var it=EQ(gearHero())[t.dataset.slot],ec=it&&enhCost(it);if(it&&it.enh<ENHMAX&&S.gold>=ec){S.gold-=ec;it.enh++;markDirty();renderGear();refreshUI()}break}
    case 'forge1':case 'forge10':{
      var n=a==='forge1'?1:10,cost=a==='forge1'?forgeCost():Math.floor(forgeCost()*9.5);
      if(S.gold<cost)return;S.gold-=cost;
      var got=[];for(var q=0;q<n;q++){var slot=SLOTS[Math.floor(Math.random()*5)],it2=genItem(dropR(zoneOf(S.best),.6),slot);got.push({it:it2,note:gainItem(it2,true)})}track('forges',n);
      renderGear();refreshUI();showGearPull(got);break}
    case 'autoeq':S.autoEquip=!S.autoEquip;renderGear();break;
-   case 'sellall':{var tot=0,keep=[];S.inv.forEach(function(it){var cur=S.eq[it.slot];if(!cur||itemScore(it)<=itemScore(cur)){tot+=sellVal(it)}else keep.push(it)});S.gold+=tot;S.inv=keep;toast('💰 ขายแล้วได้ '+fmt(tot)+' ทอง');renderGear();refreshUI();break}
+   case 'sellall':{var tot=0,keep=[];S.inv.forEach(function(it){if(weakForTeam(it)&&!it.enh&&!it.stg){tot+=sellVal(it)}else keep.push(it)});S.gold+=tot;S.inv=keep;toast('💰 ขายแล้วได้ '+fmt(tot)+' ทอง');renderGear();refreshUI();break}
   }
 });
 document.addEventListener('change',function(ev){var t=ev.target;if(t.dataset&&t.dataset.sel==='autoSell'){S.autoSell=+t.value}});
 $('modes').addEventListener('click',function(ev){var b=ev.target.closest('.mode');if(!b)return;mode=b.dataset.m;[].forEach.call(document.querySelectorAll('.mode'),function(x){x.classList.toggle('on',x===b)});refreshUI()});
-window.addEventListener('keydown',function(e){if(e.repeat||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;var k=e.key.toLowerCase();if(k==='q')castSkill(0);if(k==='w')castSkill(1);if(k==='e')castSkill(2)});
+window.addEventListener('keydown',function(e){if(e.repeat||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;var k=e.key.toUpperCase(),n=KEYS.indexOf(k);if(n>=0)castSkill(n%3,Math.floor(n/3))});
 function armed(btn,label,action){
   var t=null,orig=btn.textContent;
   btn.addEventListener('click',function(){
@@ -196,14 +230,14 @@ function armed(btn,label,action){
 armed($('prestBtn'),'กดอีกครั้งเพื่อยืนยัน',function(){
   var g=prestigeGain();if(S.runMax<20||g<1)return;
   var f0=fresh();['gold','stage','runMax','lv','farm'].forEach(function(k){S[k]=f0[k]});S.souls+=g;G.mode='stage';G.dg=null;
-  markDirty();G.hp=heroMax();G.m=null;G.cds=[0,0,0];G.buffs={};G.shield=null;startWalk();save();renderAll();toast('✨ เกิดใหม่! ได้วิญญาณ '+g+' ดวง');
+  markDirty();resetTeam();G.m=null;startWalk();save();renderAll();toast('✨ เกิดใหม่! ได้วิญญาณ '+g+' ดวง');
 });
 armed($('resetBtn'),'⚠️ ลบทั้งหมดจริง? กดอีกครั้ง',function(){
-  S=fresh();dailyCheck(true);G.mode='stage';G.dg=null;markDirty();G.hp=heroMax();G.cds=[0,0,0];G.buffs={};G.shield=null;startWalk();save();renderAll();toast('เริ่มเกมใหม่แล้ว');
+  S=fresh();dailyCheck(true);G.mode='stage';G.dg=null;markDirty();resetTeam();startWalk();save();renderAll();toast('เริ่มเกมใหม่แล้ว');
 });
 $('saveBtn').addEventListener('click',function(){save();toast('💾 เซฟแล้ว')});
 // ---- export / import ----
-function resetRuntime(){G.mode='stage';G.dg=null;markDirty();G.hp=heroMax();G.m=null;G.cds=[0,0,0];G.buffs={};G.shield=null;startWalk()}
+function resetRuntime(){G.mode='stage';G.dg=null;markDirty();resetTeam();G.m=null;startWalk()}
 function showExport(){
   $('mbox').innerHTML='<h3>📤 ส่งออกเซฟ</h3><div class="info">คัดลอกโค้ดนี้เก็บไว้ แล้วนำไปวางที่ "นำเข้าเซฟ" บนเครื่องหรือเบราว์เซอร์อื่นได้</div>'+
     '<textarea id="saveTxt" class="savetxt" readonly></textarea>'+

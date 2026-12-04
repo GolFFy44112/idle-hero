@@ -64,7 +64,7 @@ test('applying gains levels heroes and hands out items', () => {
   assert.ok(g.S.heroes[0].lv > lv0);
   assert.strictEqual(r.levels, g.S.heroes[0].lv - lv0);
   assert.ok(o.items > 0 && r.best >= 0);
-  const equipped = Object.values(g.S.eq).filter(Boolean).length;
+  const equipped = Object.values(g.EQ()).filter(Boolean).length;
   assert.ok(equipped > 0 || g.S.inv.length > 0);
 });
 

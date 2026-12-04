@@ -110,23 +110,23 @@ function pet(){var id=S.petActive;return (id>=0&&S.pets[id])?{d:PETS[id],s:S.pet
 function petMul(ps){return (1+0.12*(ps.lv-1))*(1+0.25*(ps.star-1))}
 function petAv(d,ps){var m=petMul(ps),v=d.a.v;if(d.a.t==='stun')return v*(1+.02*(ps.lv-1));if(d.a.t==='heal')return Math.min(.6,v*m);if(d.a.t==='shield')return Math.min(.9,v*m);return v*m}
 function petAct(){
-  var p=pet();if(!p)return;var d=p.d,s=stats(),m=G.m,v=petAv(d,p.s),mx=heroMax(),t=d.a.t;
+  var p=pet();if(!p)return;var d=p.d,s=stats(),m=G.m,v=petAv(d,p.s),fm=frontMember(),mx=heroMax(fm),t=d.a.t;
   var fight=G.state==='fight'&&m&&m.hp>0;
   if((t==='strike'||t==='dot'||t==='stun'||t==='gold'||t==='buff')&&!fight)return;
-  if((t==='heal'||t==='shield')&&G.state==='hdead')return;
-  G.petT=d.a.cd;G.petAnim=.4;addText(HX-74,GY-70,d.an,RCOL[d.r],14,-40);
-  if(t==='strike'){fxAdd({k:'proj',x:HX-50,y:GY-40,x2:m.x-10,y2:GY-55,max:.3,col:RCOL[d.r]});sched(.3,function(){if(mAlive(m))dealDamage(stats().atk*v,'skill')})}
+  if((t==='heal'||t==='shield')&&(G.state==='hdead'||!fm))return;
+  G.petT=d.a.cd;G.petAnim=.4;addText(PETX,GY-70,d.an,RCOL[d.r],14,-40);
+  if(t==='strike'){fxAdd({k:'proj',x:PETX+24,y:GY-40,x2:m.x-10,y2:GY-55,max:.3,col:RCOL[d.r]});sched(.3,function(){if(mAlive(m))dealDamage(stats().atk*v,'skill')})}
   else if(t==='dot'){m.dots.push({dps:s.atk*v/5,t:5,col:'#8cff6a'})}
   else if(t==='stun'){m.stun=Math.max(m.stun,v*(m.boss?.5:1))}
   else if(t==='gold'){var g=m.gold*s.gm*v;S.gold+=g;G.gainWin+=g;addText(m.x,GY-150,'+'+fmt(g)+' 🪙','#ffd24d',18)}
   else if(t==='buff'){G.buffs.atk={v:Math.max(v,G.buffs.atk?G.buffs.atk.v:0),t:8};markDirty()}
-  else if(t==='heal'){var h=mx*v;G.hp=Math.min(mx,G.hp+h);addText(HX,GY-130,'+'+fmt(h),'#5df2a0',18)}
+  else if(t==='heal'){healTeam(v,true)}
   else if(t==='shield'){if(!G.shield||G.shield.v<mx*v)G.shield={v:mx*v,t:6}}
 }
 function drawPet(){
   var p=pet();if(!p)return;
   var d=p.d,t=G.time,walking=G.state==='walk';
-  var bx=HX-74,by=GY-8+(walking?-Math.abs(Math.sin(t*10))*6:Math.sin(t*3)*3)-(G.petAnim>0?Math.sin(G.petAnim/.4*Math.PI)*24:0);
+  var bx=PETX,by=GY-8+(walking?-Math.abs(Math.sin(t*10))*6:Math.sin(t*3)*3)-(G.petAnim>0?Math.sin(G.petAnim/.4*Math.PI)*24:0);
   ctx.save();
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(bx,GY+2,14,4,0,0,6.3);ctx.fill();
   ctx.shadowColor=RCOL[d.r];ctx.shadowBlur=d.r>=2?14:6;
@@ -213,10 +213,9 @@ function renderDungeon(){
   var h='<div class="card"><h2>🏰 ดันเจี้ยนบอสธาตุ</h2><div class="info">🎟️ ตั๋วที่เหลือ <b>'+S.tix+'</b> (รีเซ็ตเป็น 5 ทุกวัน) · ต้องเคยไปถึงด่าน 10 · มีเวลา 90 วิต่อบอส<br>รางวัล: เพชร 💠หินตีบวก 🧿ผ้ากันแตก อุปกรณ์เกรดสูงพร้อมสเตตัสธาตุ และโอกาสได้อาวุธเฉพาะด่าน</div><div class="modes" style="margin-top:8px">';
   DTIER.forEach(function(n,i){h+='<button class="mode'+(S.dtier===i?' on':'')+'" data-act="dtier" data-t="'+i+'">'+n+' (Lv.'+dgLevel(i)+')</button>'});
   h+='</div>';
-  var hd=HD();
   DUN.forEach(function(d,i){
-    var adv=elemMult(hd.el,d.el,0),el=ELEMS[d.el],strong=0;for(var e=0;e<6;e++)if(BEATS[e]===d.el&&e!==d.el)strong=e;
-    h+='<div class="skr" style="border-color:'+el.c+'"><div class="ic">'+el.ic+'</div><div class="mid"><div class="nm">'+d.n+' <i>ธาตุ'+el.n+'</i></div><div class="ds">บอส: <b>'+d.boss+'</b> · ธาตุที่ได้เปรียบ: '+ELEMS[strong].ic+' '+ELEMS[strong].n+' · ตัวละครตอนนี้ '+(adv>1?'<span class="up2">▲ ได้เปรียบ</span>':(adv<1?'<span class="dn">▼ เสียเปรียบ</span>':'เท่ากัน'))+'</div></div><button class="btn sm'+(S.tix>0&&S.best>=10&&G.mode!=='dungeon'?'':' no')+'" data-act="dgo" data-i="'+i+'">บุก 🎟️1</button></div>';
+    var adv=teamAdv(d.el),el=ELEMS[d.el],strong=0;for(var e=0;e<6;e++)if(BEATS[e]===d.el&&e!==d.el)strong=e;
+    h+='<div class="skr" style="border-color:'+el.c+'"><div class="ic">'+el.ic+'</div><div class="mid"><div class="nm">'+d.n+' <i>ธาตุ'+el.n+'</i></div><div class="ds">บอส: <b>'+d.boss+'</b> · ธาตุที่ได้เปรียบ: '+ELEMS[strong].ic+' '+ELEMS[strong].n+' · ทีมตอนนี้ '+(adv>1?'<span class="up2">▲ ได้เปรียบ</span>':(adv<1?'<span class="dn">▼ เสียเปรียบ</span>':'เท่ากัน'))+'</div></div><button class="btn sm'+(S.tix>0&&S.best>=10&&G.mode!=='dungeon'?'':' no')+'" data-act="dgo" data-i="'+i+'">บุก 🎟️1</button></div>';
   });
   $('p-dungeon').innerHTML=h+'</div>';
 }
@@ -229,7 +228,7 @@ function startDungeon(i){
   var m=makeMonster(n);
   m.boss=true;m.sc=1.7;m.kind=d.kind;m.hue=d.hue;m.el=d.el;m.name=d.boss;
   m.hp=m.max=14*Math.pow(1.2,n-1)*10;m.atk=3*Math.pow(1.15,n-1)*1.5;m.gold=3*Math.pow(1.17,n-1)*4;
-  G.mode='dungeon';G.dg={i:i,tier:t,time:90,n:n};G.m=m;G.state='walk';G.stT=0;G.hAnim=-1;G.q=[];G.hp=heroMax();G.shield=null;
+  G.mode='dungeon';G.dg={i:i,tier:t,time:90,n:n};G.m=m;G.state='walk';G.stT=0;G.q=[];resetTeam();
   setTab('battle');toast('🏰 เข้า '+d.n+' — '+d.boss);uiDirty=true;
 }
 function showDgResult(win,lines,items){
@@ -255,7 +254,7 @@ function dungeonEnd(win,died){
   if(G.mode!=='dungeon')return;
   G.mode='stage';G.dg=null;
   showDgResult(false,[died?'ฮีโร่ล้มลงในดันเจี้ยน':'หมดเวลา!','ตั๋วถูกใช้ไปแล้ว — เสริมความแข็งแกร่งหรือเลือกธาตุที่ได้เปรียบแล้วลองใหม่'],[]);
-  if(died)G.dgLost=true;else{startWalk();G.hp=Math.min(G.hp,heroMax())}
+  if(died)G.dgLost=true;else startWalk();
   uiDirty=true;
 }
 
@@ -264,25 +263,29 @@ function goStage(n){
   if(G.mode==='dungeon'){toast('กำลังอยู่ในดันเจี้ยน');return}
   n=clamp(Math.round(n),1,S.runMax);
   S.stage=n;S.farm=n<S.runMax?true:S.farm;
-  G.hp=Math.min(G.hp,heroMax());startWalk();buildSkills();uiDirty=true;toast('🗺️ ไปด่าน '+n+(S.farm?' (โหมดฟาร์ม)':''));
+  startWalk();buildSkills();uiDirty=true;toast('🗺️ ไปด่าน '+n+(S.farm?' (โหมดฟาร์ม)':''));
 }
 // everything the stage-detail popup shows (js/stagepop.js); kept here so it can be tested
 var STAGE_KILL_T=8,BOSS_KILL_T=20; // seconds a "comfortable" kill should take
-function powerOf(dps,hp){return Math.round(Math.sqrt(Math.max(0,dps)*Math.max(0,hp))*10)}
-function heroDps(s){return s.atk*s.spd*(1+s.crit*(s.cd-1))}
-function heroPower(){var s=stats();return powerOf(heroDps(s),s.hp)}
+// team totals: damage adds up, and the monster must chew through every member's HP
+function teamDps(){var t=0;teamIds().forEach(function(id){t+=heroDps(stats(id))});return t}
+function teamHp(){var t=0;teamIds().forEach(function(id){t+=stats(id).hp});return t}
+function heroPower(){return powerOf(teamDps(),teamHp())}
+// best element matchup any team member has against element el
+function teamAdv(el){var a=0;teamIds().forEach(function(id){a=Math.max(a,elemMult(HEROES[id].el,el,0))});return a}
 function stageInfo(n){
   var z=zoneOf(n),boss=isBoss(n),el=ZONE_EL[z%7],ms=monStats(n),s=stats(),adj=ZONES[z%7].adj;
-  var kinds=boss?[KINDS[(z+3)%6]]:[KINDS[z%6],KINDS[(z+1)%6]];
-  var mons=kinds.map(function(k){return {kind:k,hue:KHUE[k]+z*37,name:(boss?'ราชา':'')+KNAME[k]+adj,boss:boss}});
-  var bossN=Math.ceil(n/10)*10,bk=KINDS[(z+3)%6];
+  var zm=ZONE_MON[z%7],kinds=boss?[zm[2]]:[zm[0],zm[1]];
+  var mons=kinds.map(function(k){return {kind:k,hue:0,name:MNAME[k],boss:boss}});
+  var bossN=Math.ceil(n/10)*10,bk=ZONE_MON[zoneOf(bossN)%7][2];
   // recommended: kill one monster in ~8s (boss ~20s) and survive the hits taken meanwhile
   var T=boss?BOSS_KILL_T:STAGE_KILL_T,hitEvery=boss?1.3:1.5;
   var recDps=ms.hp/T,recHp=ms.atk*Math.ceil(T/hitEvery);
-  var hel=HD().el,adv=elemMult(hel,el,0),inc=elemIn(el,hel);
-  var rec=powerOf(recDps,recHp),eff=powerOf(heroDps(s)*adv*(boss?1+(s.boss||0):1),s.hp/inc),ratio=eff/rec;
+  var adv=teamAdv(el),edps=0,ehp=0;
+  teamIds().forEach(function(id){var si=stats(id),he=HEROES[id].el;edps+=heroDps(si)*elemMult(he,el,0)*(boss?1+(si.boss||0):1);ehp+=si.hp/elemIn(el,he)});
+  var rec=powerOf(recDps,recHp),eff=powerOf(edps,ehp),ratio=eff/rec;
   var firstBoss=boss&&n>S.bossGem;
-  return {n:n,zone:ZONES[z%7],el:el,boss:boss,mons:mons,bossN:bossN,bossName:'ราชา'+KNAME[bk]+adj,bossKind:bk,bossHue:KHUE[bk]+z*37,
+  return {n:n,zone:ZONES[z%7],el:el,boss:boss,mons:mons,bossN:bossN,bossName:MNAME[bk],bossKind:bk,bossHue:0,
     hp:ms.hp,atk:ms.atk,gold:ms.gold*s.gm,exp:expPerKillAt(n,boss),
     gems:boss?Math.round((8+(firstBoss?40+n:0))*(1+s.gem)):0,gemChance:boss?100:4,firstBoss:firstBoss,
     gearChance:boss?100:Math.round(12*(1+s.drop)),weapon:stageWeaponInfo(n),weaponChance:boss?25:4,
@@ -294,17 +297,17 @@ function setHTML(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 var lastQKey='',lastGearKey='';
 function updExtra(){
   setHTML($('stgLbl'),(isBoss(S.stage)?'👑 ':'')+'ด่าน <b>'+S.stage+'</b> <small>/ '+S.runMax+'</small>');
-  var inf=stageWeaponInfo(S.stage),z=zoneOf(S.stage),ze=ELEMS[ZONE_EL[z%7]],adv=elemMult(HD().el,ZONE_EL[z%7],0);
-  setHTML($('stgInfo'),'เขต: <b>'+ZONES[z%7].n+'</b> · ธาตุมอนหลัก: <b>'+ze.ic+' '+ze.n+'</b> · ตัวละครตอนนี้ '+(adv>1?'<span class="up2">▲ ได้เปรียบ</span>':(adv<1?'<span class="dn">▼ เสียเปรียบ</span>':'เท่ากัน'))+
+  var inf=stageWeaponInfo(S.stage),z=zoneOf(S.stage),ze=ELEMS[ZONE_EL[z%7]],adv=teamAdv(ZONE_EL[z%7]);
+  setHTML($('stgInfo'),'เขต: <b>'+ZONES[z%7].n+'</b> · ธาตุมอนหลัก: <b>'+ze.ic+' '+ze.n+'</b> · ทีมตอนนี้ '+(adv>1?'<span class="up2">▲ ได้เปรียบ</span>':(adv<1?'<span class="dn">▼ เสียเปรียบ</span>':'เท่ากัน'))+
     '<br>🌟 ดรอปเฉพาะด่านนี้: <b style="color:'+GCOL[inf.r]+'">'+inf.nm+'</b> — ✨'+STL[inf.sp.s]+' +'+fmtS(inf.sp.s,inf.sp.v)+' (โอกาสดรอป '+(isBoss(S.stage)?'25':'4')+'% ต่อมอน)');
   var q=claimableCount();$('tabQ').textContent='📜 เควสต์'+(q?' ('+q+')':'');
   if(tab==='quests'&&S.dq){var key=JSON.stringify(S.dq)+JSON.stringify(S.ach)+JSON.stringify(S.st)+JSON.stringify(S.shop&&S.shop.bought)+S.best;if(key!==lastQKey){lastQKey=key;renderQuests()}}
-  if(tab==='gear'){var gk=S.inv.length+'|'+SO.map(function(sl){return S.eq[sl]?S.eq[sl].id+':'+S.eq[sl].enh:0}).join(',');if(gk!==lastGearKey){lastGearKey=gk;renderGear()}}
+  if(tab==='gear'){var geq=EQ(gearHero()),gk=gearHero()+'|'+S.team.join(',')+'|'+S.inv.length+'|'+SO.map(function(sl){return geq[sl]?geq[sl].id+':'+geq[sl].enh:0}).join(',');if(gk!==lastGearKey){lastGearKey=gk;renderGear()}}
 }
 
 // ---- enhancement ----
 var enhT=null,enhMsg='';
-function enhItem(){if(!enhT)return null;return enhT.w==='eq'?S.eq[enhT.slot]:S.inv.filter(function(x){return x.id===enhT.id})[0]}
+function enhItem(){if(!enhT)return null;return enhT.w==='eq'?EQ(enhT.hid)[enhT.slot]:S.inv.filter(function(x){return x.id===enhT.id})[0]}
 function enhStones(it){return 1+Math.floor(it.enh/2)}
 function enhModal(){
   var it=enhItem();
@@ -332,7 +335,7 @@ function doEnhance(){
   }else if(it.enh>=10){
     if(S.protOn&&S.prot>0){S.prot--;enhMsg='🧿 พลาด! แต่ผ้ากันแตกปกป้องไว้ — ยัง +'+it.enh}
     else{
-      if(enhT.w==='eq')S.eq[enhT.slot]=null;else S.inv=S.inv.filter(function(x){return x.id!==it.id});
+      if(enhT.w==='eq')EQ(enhT.hid)[enhT.slot]=null;else S.inv=S.inv.filter(function(x){return x.id!==it.id});
       track('broke',1);enhMsg='💥 อุปกรณ์ "'+it.nm+'" แตก!';enhT=null;
     }
   }else enhMsg='❌ พลาด (ระดับไม่ลด)';
@@ -362,10 +365,11 @@ function extraClick(a,t){
    case 'stgpick':openStagePop(+t.dataset.n,true);return true;
    case 'stgpd':openStagePop(stgPopN+(+t.dataset.d));return true;
    case 'stggo':$('modal').classList.remove('on');goStage(stgPopN);return true;
-   case 'enhopen':enhT=t.dataset.w==='eq'?{w:'eq',slot:t.dataset.slot}:{w:'bag',id:id};enhMsg='';enhModal();return true;
+   case 'enhopen':enhT=t.dataset.w==='eq'?{w:'eq',slot:t.dataset.slot,hid:gearHero()}:{w:'bag',id:id};enhMsg='';enhModal();return true;
    case 'enhgo':doEnhance();return true;
    case 'prottog':S.protOn=!S.protOn;enhModal();return true;
    case 'dismantle':dismantle(id);return true;
+   case 'gearhero':gearSel=id;renderGear();return true;
    case 'autoweak':S.autoSellWeak=!S.autoSellWeak;renderGear();return true;
   }
   return false;
@@ -379,7 +383,7 @@ function levelCheck(id){
 }
 function fmtS(s,v){return s==='regen'?(v*100).toFixed(2)+'%':(v*100).toFixed(v<.1?1:0)+'%'}
 function itemHTML(it,acts){
-  var cur=S.eq[it.slot],d=itemScore(it)-itemScore(cur);
+  var cur=EQ(gearHero())[it.slot],d=itemScore(it)-itemScore(cur);
   var h='<div class="item" style="border-color:'+GCOL[it.r]+(it.stg?';box-shadow:0 0 10px '+GCOL[it.r]+'55':'')+'"><div style="font-size:22px">'+(it.stg?'🌟':SLOTI[it.slot])+'</div><div class="im"><b style="color:'+GCOL[it.r]+'">'+it.nm+(it.enh?' +'+it.enh:'')+'</b> <span style="color:var(--mute)">('+SLOTN[it.slot]+')</span><br>';
   h+=STL[it.main.s]+' <b>+'+fmtS(it.main.s,it.main.v*(1+.1*it.enh))+'</b>';
   it.af.forEach(function(a){h+=' · '+STL[a.s]+' +'+fmtS(a.s,a.v)});
@@ -389,10 +393,17 @@ function itemHTML(it,acts){
   if(acts==='bag')h+='<div class="ib"><button class="btn sm blue" data-act="equip" data-id="'+it.id+'">สวมใส่</button><button class="btn sm" data-act="enhopen" data-w="bag" data-id="'+it.id+'">ตีบวก</button><button class="btn sm" data-act="sell" data-id="'+it.id+'">ขาย '+fmt(sellVal(it))+'</button><button class="btn sm" data-act="dismantle" data-id="'+it.id+'">แยก 💠</button></div>';
   return h+'</div>';
 }
+// whose equipment the gear tab shows: a team member (or the hero opened from the hero popup)
+var gearSel=-1;
+function gearHero(){if(!S.heroes[gearSel])gearSel=S.team[0];return gearSel}
 function renderGear(){
-  var h='<div class="card"><h2>🎒 อุปกรณ์ที่สวมอยู่ · 💠 หินตีบวก '+fmt(S.stones)+' · 🧿 ผ้ากันแตก '+S.prot+'</h2><div class="slots">';
+  var gh=gearHero(),ghd=HEROES[gh],eq=EQ(gh),ids=teamIds().slice();if(ids.indexOf(gh)<0)ids.push(gh);
+  var h='<div class="card"><h2>🎒 อุปกรณ์ของ <span style="color:'+RCOL[ghd.r]+'">'+ghd.n+'</span> · 💠 หินตีบวก '+fmt(S.stones)+' · 🧿 ผ้ากันแตก '+S.prot+'</h2><div class="gsel">';
+  ids.forEach(function(id){var hd=HEROES[id],k=S.team.indexOf(id);
+    h+='<button class="gsb'+(id===gh?' on':'')+'" data-act="gearhero" data-id="'+id+'"><img src="'+portrait(id)+'"><span>'+(k>=0?(k+1)+'. ':'')+hd.n+'</span></button>'});
+  h+='</div><div class="slots">';
   SO.forEach(function(sl){
-    var it=S.eq[sl];
+    var it=eq[sl];
     h+='<div class="slot" style="border-color:'+(it?GCOL[it.r]:'var(--line)')+'"><div class="sh">'+SLOTI[sl]+' '+SLOTN[sl]+'</div>';
     if(!it)h+='<b style="color:var(--mute)">— ว่าง —</b>';
     else{
