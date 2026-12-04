@@ -9,7 +9,9 @@ renderAll();
 var last=performance.now(),uiT=0;
 function frame(now){
   var dt=Math.min(.1,(now-last)/1000);last=now;
-  update(dt);render();
+  // battle speed: run the simulation N times per frame so animations keep small steps
+  for(var si=0,sn=gameSpeed();si<sn;si++)update(dt);
+  render();
   uiT+=dt;if(uiT>.25){uiT=0;refreshUI()}
   refreshCd();
   requestAnimationFrame(frame);

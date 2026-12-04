@@ -78,7 +78,7 @@ h1,h2,h3,h4,.btn,.tab,.chip,.mode,.tog{letter-spacing:.02em}
 .skill:hover{border-color:var(--acc2)}
 .skill kbd{border:2px solid var(--line);background:#0a0c1f}
 .skill .cdv{background:repeating-linear-gradient(0deg,#000c 0 3px,#000a 3px 6px)}
-.tog{background:#0a0c1f;border-color:var(--line)}
+.tog,.spd{background:#0a0c1f;border-color:var(--line)}
 .tog.on{background:var(--acc);border-color:var(--edge);color:#2b2000;box-shadow:inset var(--p) var(--p) 0 #fff3b0,inset calc(var(--p)*-1) calc(var(--p)*-1) 0 #c58f12}
 
 /* ---------- tabs ---------- */

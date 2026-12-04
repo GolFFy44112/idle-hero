@@ -98,8 +98,19 @@ function buildSkills(){
     h+='<button class="skill'+(lock?' lock':'')+'" data-act="cast" data-i="'+i+'"><span class="ico">'+sd.ic+'</span><span class="sn">'+sd.n+'<small>'+(lock?'🔒 Lv.'+UNLOCK[i]:'Lv.'+hs.sk[i]+' · '+sd.cd+'s')+'</small></span><kbd>'+KEYS[i]+'</kbd><div class="cdv"></div></button>';
   });
   h+='<button class="tog'+(S.auto?' on':'')+'" data-act="auto">🤖 สกิลออโต้</button><button class="tog'+(S.farm?' on':'')+'" data-act="farm">🔁 ฟาร์มด่านนี้</button>';
+  h+=speedHTML();
   $('skills').innerHTML=h;
 }
+function speedHTML(){
+  var cur=gameSpeed(),h='<div class="spdbox" title="ความเร็วการต่อสู้">⏩';
+  [1,2,3].forEach(function(n){
+    var ok=speedUnlocked(n);
+    h+='<button class="spd'+(n===cur?' on':'')+(ok?'':' lk')+'" data-act="speed" data-n="'+n+'"'+(ok?'':' title="ปลดล็อกเมื่อไปถึงด่าน '+SPEED_UNLOCK[n]+'"')+'>x'+n+(ok?'':'<small>🔒 ด่าน '+SPEED_UNLOCK[n]+'</small>')+'</button>';
+  });
+  return h+'</div>';
+}
+var spdKey='';
+function refreshSpeed(){var k=gameSpeed()+'|'+speedUnlocked(2)+speedUnlocked(3);if(k!==spdKey){spdKey=k;buildSkills()}}
 function prestigeGain(){return Math.max(0,Math.floor(S.runMax/5)-3)}
 function refreshUI(){
   $('cGold').textContent='🪙 '+fmt(S.gold);$('cGem').textContent='💎 '+fmt(S.gems);
@@ -117,6 +128,7 @@ function refreshUI(){
   var els=document.querySelectorAll('[data-cost]');
   for(var i2=0;i2<els.length;i2++){var el=els[i2],c2=+el.dataset.cost,cur=el.dataset.cur==='gems'?S.gems:S.gold;el.classList.toggle('no',cur<c2)}
   updExtra();$('cStone').textContent='💠 '+fmt(S.stones)+' · 🧿 '+S.prot;
+  refreshSpeed();
   uiDirty=false;
 }
 function refreshCd(){
@@ -147,6 +159,7 @@ document.addEventListener('click',function(ev){
   switch(a){
    case 'cast':castSkill(+t.dataset.i);break;
    case 'auto':S.auto=!S.auto;buildSkills();break;
+   case 'speed':{var sn=+t.dataset.n;if(setSpeed(sn)){spdKey='';buildSkills();toast('⏩ ความเร็ว x'+sn)}else toast('🔒 ปลดล็อกเมื่อไปถึงด่าน '+SPEED_UNLOCK[sn]);break}
    case 'farm':S.farm=!S.farm;buildSkills();break;
    case 'selhero':S.sel=id;renderHeroes();heroPop();break;
    case 'herostep':S.sel=(S.sel+(+t.dataset.d)+HEROES.length)%HEROES.length;renderHeroes();heroPop();break;

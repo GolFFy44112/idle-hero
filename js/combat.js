@@ -165,6 +165,12 @@ function autoCast(){
 }
 
 // ---- update ----
+// ---- battle speed x1/x2/x3, unlocked by the best stage ever reached (S.best survives rebirth) ----
+var SPEED_UNLOCK={1:1,2:10,3:30};
+function speedUnlocked(n){return S.best>=(SPEED_UNLOCK[n]||Infinity)}
+// the speed actually used: a saved speed that is no longer unlocked (e.g. imported save) falls back
+function gameSpeed(){var n=+S.spd||1;while(n>1&&!speedUnlocked(n))n--;return n}
+function setSpeed(n){n=+n;if(!SPEED_UNLOCK[n])return false;if(!speedUnlocked(n))return false;S.spd=n;return true}
 function update(dt){
   G.time+=dt;var s=stats(),mx=s.hp;
   for(var c=0;c<3;c++)G.cds[c]=Math.max(0,G.cds[c]-dt*(1+s.cdr));

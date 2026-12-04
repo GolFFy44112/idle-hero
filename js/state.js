@@ -9,7 +9,7 @@ function fresh(){return {v:SAVE_VERSION,gold:0,gems:STARTING_GEMS,souls:0,stage:
  farm:false,auto:false,kills:0,gps:0,last:Date.now(),pity:0,pulls:0,
  heroes:{0:{lv:1,exp:0,star:1,sig:1,sk:[1,1,1]}},active:0,sel:0,
  inv:[],eq:{weapon:null,helm:null,armor:null,boots:null,ring:null},nid:1,autoSell:1,autoEquip:true,
- stones:0,prot:0,pets:{},petActive:-1,petSel:0,ppity:0,ppulls:0,st:{},ach:{},day:'',dq:null,shop:null,tix:5,dtier:1,autoSellWeak:true,protOn:true}}
+ stones:0,prot:0,pets:{},petActive:-1,petSel:0,ppity:0,ppulls:0,st:{},ach:{},day:'',dq:null,shop:null,tix:5,dtier:1,autoSellWeak:true,protOn:true,spd:1}}
 var S=fresh();
 // ---- save format ----
 // KEY stays 'idle-hero-knight-v2' so existing saves keep loading.

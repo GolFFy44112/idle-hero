@@ -233,3 +233,9 @@ input[type=range]{accent-color:#ffd24d}
 .eqmini{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .eqmini span{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border:2px solid var(--line);border-radius:6px;font-size:14px}
 .eqmini i{color:var(--mute);font-style:normal;font-size:11px}
+/* battle speed x1/x2/x3 */
+.spdbox{display:flex;align-items:center;gap:4px;margin-left:auto;color:var(--mute);font-size:14px}
+.spd{background:var(--card);border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.spd.on{color:#2b2000;background:var(--acc);border-color:var(--acc)}
+.spd.lk{opacity:.55;cursor:not-allowed}
+.spd small{font-size:9px;font-weight:400;white-space:nowrap}

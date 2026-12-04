@@ -36,6 +36,8 @@ var TPL=[
  [/ต้องเคยไปถึงด่าน (\d+)/g,'requires reaching stage $1'],
  [/มีเวลา (\d+) วิต่อบอส/g,'$1s per boss'],
  [/ต้องไปถึงด่าน (\d+) ก่อน/g,'Reach stage $1 first'],
+ [/ปลดล็อกเมื่อไปถึงด่าน (\d+)/g,'Unlocks at stage $1'],
+ [/ความเร็ว x(\d)/g,'Speed x$1'],
  [/^🏰 เข้า /g,'🏰 Entering '],
  [/ไปด่าน (\d+)/g,'Going to stage $1'],
  [/โอกาสดรอป (\S+) ต่อมอน/g,'$1 drop chance per monster'],
@@ -65,6 +67,7 @@ var EN={
  'ด่าน':'Stage','เพชร':'Gems','และ':'and',
  'ต่อสู้':'Battle','ตัวละคร':'Heroes','สัตว์เลี้ยง':'Pets','กาชา':'Gacha','อุปกรณ์':'Gear','ดันเจี้ยน':'Dungeon','เควสต์':'Quests','ร้านค้า':'Shop','เกิดใหม่':'Rebirth',
  'เปลี่ยนภาษา':'Change language',
+ 'ความเร็วการต่อสู้':'Battle speed','ปลดล็อกเมื่อไปถึงด่าน':'Unlocks at stage',
  // battle tab
  'ฝึกฝนทีม (ใช้ทอง)':'Train team (gold)','ฝึกฝนทีม':'Train team','ใช้ทอง':'uses gold','สูงสุด':'Max',
  'เลือกด่านไปฟาร์ม':'Pick a stage to farm','ดูรายละเอียดด่าน':'View stage details','ตารางธาตุ':'Element chart',
