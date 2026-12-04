@@ -44,7 +44,7 @@ function devDo(d){
    case 'daily':S.day='';dailyCheck();break;
    case 'anim':{reopen=false;var out=[];for(var i=0;i<10;i++){var r=i===4?4:(i===7?3:i%3),pool=[];HEROES.forEach(function(h,k){if(h.r===r)pool.push(k)});out.push({id:pool[i%pool.length],r:r,isNew:i===4})}showResults(out);break}
   }
-  markDirty();if(G.hp>heroMax())G.hp=heroMax();renderAll();save();uiDirty=true;
+  markDirty();syncTeam();renderAll();save();uiDirty=true;
   if(reopen)devRender();
 }
 document.addEventListener('click',function(ev){

@@ -17,7 +17,7 @@ test('save then load round-trips the state', () => {
   const a = loadGame({ localStorage: store });
   a.S.gold = 12345; a.S.stage = 17; a.S.best = 20; a.S.souls = 3;
   a.S.heroes[5] = { lv: 9, exp: 1, star: 2, sig: 1, sk: [1, 1, 1] };
-  a.S.active = 5;
+  a.S.team = [5, 0];
   a.save();
   assert.ok(store.getItem(KEY));
 
@@ -27,6 +27,7 @@ test('save then load round-trips the state', () => {
   assert.strictEqual(b.S.stage, 17);
   assert.strictEqual(b.S.souls, 3);
   assert.strictEqual(b.S.active, 5);
+  assert.deepStrictEqual(b.plain(b.S.team), [5, 0]);
   assert.strictEqual(b.S.heroes[5].star, 2);
 });
 
