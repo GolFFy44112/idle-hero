@@ -39,6 +39,7 @@ function sigCost(lv){return Math.floor(200*Math.pow(1.45,lv)*scl())}
 var SKMAX=10,SIGMAX=20;
 
 var TSLOTN=['หน้า','กลาง','หลัง'];
+function clsTag(id,full){var c=CLS[HEROES[id].cls];return '<span class="cls" style="color:'+c.c+'">'+c.ic+(full?' '+c.n:'')+'</span>'}
 // battle team: 3 slots, front takes the monster's hits
 function teamHTML(){
   var t=teamIds(),h='<div class="card"><h2>⚔️ ทีมต่อสู้ ('+t.length+'/'+TEAM_MAX+')</h2><div class="team">';
@@ -46,27 +47,40 @@ function teamHTML(){
     var id=t[k];
     if(id===undefined){h+='<div class="tslot empty"><div class="tsl">'+(k+1)+' · '+TSLOTN[k]+'</div><div class="tse">➕</div><div class="hn">ว่าง</div><div class="hs">แตะตัวละครด้านล่าง</div></div>';continue}
     var hd=HEROES[id],hs=S.heroes[id];
-    h+='<div class="tslot r'+hd.r+'" data-act="selhero" data-id="'+id+'"><div class="tsl">'+(k+1)+' · '+TSLOTN[k]+'</div><img src="'+portrait(id)+'"><div class="hn" style="color:'+RCOL[hd.r]+'">'+ELEMS[hd.el].ic+hd.n+'</div><div class="hs">Lv.'+hs.lv+' '+stars(hs.star)+'</div></div>';
+    h+='<div class="tslot r'+hd.r+'" data-act="selhero" data-id="'+id+'"><div class="tsl">'+(k+1)+' · '+TSLOTN[k]+'</div><img src="'+portrait(id)+'"><div class="hn" style="color:'+RCOL[hd.r]+'">'+ELEMS[hd.el].ic+hd.n+'</div><div class="hs">'+clsTag(id,true)+'</div><div class="hs">Lv.'+hs.lv+' '+stars(hs.star)+'</div></div>';
   }
-  h+='</div><div class="row" style="justify-content:space-between;align-items:center;margin-top:6px"><div class="info">พลังทีม <b>'+fmt(heroPower())+'</b> · ตัวหน้าโดนมอนตีก่อน · ตัวในทีมได้ EXP เต็ม</div><button class="btn sm blue" data-act="autoteam">🤖 จัดทีมอัตโนมัติ</button></div></div>';
+  h+='</div>'+teamClsHTML(t)+'<div class="row" style="justify-content:space-between;align-items:center;margin-top:6px"><div class="info">พลังทีม <b>'+fmt(heroPower())+'</b> · แท้งค์โดนมอนตีก่อน (ไม่มีแท้งค์ = ตัวหน้า) · ตัวในทีมได้ EXP เต็ม</div><button class="btn sm blue" data-act="autoteam">🤖 จัดทีมอัตโนมัติ</button></div></div>';
   return h;
+}
+// class summary under the team: synergy, auras, and hints for missing jobs
+function teamClsHTML(t){
+  var set=teamClsSet(),tb=teamBonus(),h='<div class="tcls">';
+  h+='<div>'+(tb.syn?'<b class="up2">✅ โบนัสทีม 3 สาย: ATK/HP +'+Math.round(TEAM_SYN.atk*100)+'%</b>':'<span class="dn2">จัด 3 สายไม่ซ้ำกันเพื่อรับโบนัส ATK/HP +'+Math.round(TEAM_SYN.atk*100)+'%</span>')+' ('+set.length+'/3)</div>';
+  var tips=[];
+  if(set.indexOf('tank')<0)tips.push('🛡️ ไม่มีแท้งค์ — ตัวหน้ารับดาเมจเต็ม');
+  if(!t.some(function(id){return heroReach(id)==='ranged'}))tips.push('🪽 ไม่มีตัวตีไกล — มอนบินจะโดนดาเมจแค่ครึ่งเดียว');
+  if(tb.buff)tips.push('✨ บัฟเฟอร์: ทั้งทีม ATK +'+Math.round((.15+.05*(tb.buff-1))*100)+'%');
+  if(set.indexOf('ctrl')>=0)tips.push('🌀 ควบคุม: มอนตีเบาลง 15% โดนแรงขึ้น 10%');
+  if(tips.length)h+='<div class="info">'+tips.join(' · ')+'</div>';
+  return h+'</div>';
 }
 function rosterHTML(){
   var h=teamHTML()+'<div class="card"><h2>🧑‍🤝‍🧑 ตัวละคร ('+Object.keys(S.heroes).length+'/30) · แตะเพื่อดูรายละเอียดและอัปเกรด</h2><div class="grid">';
   HEROES.forEach(function(hd,i){
     var own=S.heroes[i],ti=S.team.indexOf(i),cls='hc r'+hd.r+(own?'':' lk')+(S.sel===i?' sel':'')+(ti>=0?' act':'');
-    h+='<div class="'+cls+'" data-act="selhero" data-id="'+i+'"><img src="'+portrait(i,!own)+'"><span class="rb" style="color:'+RCOL[hd.r]+'">'+RN[hd.r]+'</span>'+(ti>=0?'<span class="tb">'+(ti+1)+'</span>':'')+'<div class="hn">'+(own?ELEMS[hd.el].ic+hd.n:'???')+'</div><div class="hs">'+(own?stars(own.star):'🔒')+'</div></div>';
+    h+='<div class="'+cls+'" data-act="selhero" data-id="'+i+'"><img src="'+portrait(i,!own)+'"><span class="rb" style="color:'+RCOL[hd.r]+'">'+RN[hd.r]+'</span><span class="cb" title="'+CLS[hd.cls].n+'">'+CLS[hd.cls].ic+'</span>'+(ti>=0?'<span class="tb">'+(ti+1)+'</span>':'')+'<div class="hn">'+(own?ELEMS[hd.el].ic+hd.n:'???')+'</div><div class="hs">'+(own?stars(own.star):'🔒')+'</div></div>';
   });
   return h+'</div></div>';
 }
 function detailHTML(extra){
-  var i=S.sel,hd=HEROES[i],hs=S.heroes[i],R=ROLE[hd.role];
-  if(!hs){return '<div class="card"><div class="detail"><img src="'+portrait(i,true)+'"><div><b style="font-size:16px">??? <span style="color:'+RCOL[hd.r]+'">['+RN[hd.r]+']</span></b><div class="info">ยังไม่ได้ตัวละครนี้ — ลองสุ่มกาชา!<br>อาชีพ: <b>'+hd.c+'</b></div></div></div></div>'}
+  var i=S.sel,hd=HEROES[i],hs=S.heroes[i],R=CLS[hd.cls].st,C=CLS[hd.cls];
+  if(!hs){return '<div class="card"><div class="detail"><img src="'+portrait(i,true)+'"><div><b style="font-size:16px">??? <span style="color:'+RCOL[hd.r]+'">['+RN[hd.r]+']</span></b><div class="info">ยังไม่ได้ตัวละครนี้ — ลองสุ่มกาชา!<br>อาชีพ: <b>'+hd.c+'</b> · สาย: '+clsTag(i,true)+'</div></div></div></div>'}
   var cap=lvCap(hs),need=expNeed(hs.lv),pc=hs.lv>=cap?100:Math.min(100,hs.exp/need*100);
   var sp=SPEC[hd.sig.sp],spv=sigSp(hd,hs);
   var h='<div class="card"><div class="detail"><div><img src="'+portrait(i)+'" style="border-color:'+RCOL[hd.r]+'"></div><div>';
   h+='<div style="font-size:17px;font-weight:700">'+hd.n+' <span style="color:'+RCOL[hd.r]+';font-size:13px">['+RN[hd.r]+'] '+hd.c+'</span> <span style="color:'+ELEMS[hd.el].c+';font-size:13px">'+ELEMS[hd.el].ic+' ธาตุ'+ELEMS[hd.el].n+'</span></div>';
   h+='<div style="color:var(--acc);font-size:15px">'+stars(hs.star)+'</div>';
+  h+='<div class="clsbox" style="border-color:'+C.c+'">'+clsTag(i,true)+' <span class="info">'+C.d+(heroReach(i)==='melee'?' · 🗡️ ตีใกล้ (มอนบินโดนครึ่งเดียว)':' · 🏹 ตีไกล (ตีมอนบินได้เต็ม)')+'</span></div>';
   h+='<div class="info">เลเวล <b>'+hs.lv+'</b> / '+cap+(hs.lv<cap?' · EXP '+fmt(hs.exp)+' / '+fmt(need):' (เต็ม — เพิ่มดาวเพื่อขยาย)')+'</div><div class="bar"><i style="width:'+pc+'%"></i></div>';
   h+='<div class="info">พลังพื้นฐาน: โจมตี <b>x'+(R[0]*RSCALE[hd.r]).toFixed(2)+'</b> · HP <b>x'+(R[1]*RSCALE[hd.r]).toFixed(2)+'</b> · ความเร็ว <b>x'+(R[2]*(1+.04*hd.r)).toFixed(2)+'</b> · ดาว <b>+'+Math.round(15*(hs.star-1))+'%</b> · เลเวล <b>x'+Math.pow(1.045,hs.lv-1).toFixed(2)+'</b></div>';
   // team controls: put this hero into slot 1/2/3 (swaps if already in the team)

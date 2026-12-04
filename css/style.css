@@ -264,3 +264,12 @@ input[type=range]{accent-color:#ffd24d}
 .gsb{display:flex;align-items:center;gap:6px;background:var(--card2);border:2px solid var(--line);border-radius:10px;color:var(--text);font:inherit;font-size:13px;font-weight:600;padding:3px 10px 3px 3px;cursor:pointer}
 .gsb img{width:28px;height:34px;object-fit:cover;object-position:top;border-radius:6px}
 .gsb.on{border-color:var(--acc);color:var(--acc)}
+/* hero classes */
+.hc .cb{position:absolute;bottom:34px;left:4px;font-size:13px;line-height:16px;background:#000a;border-radius:6px;padding:0 3px}
+.cls{font-weight:700;white-space:nowrap}
+.clsbox{margin:4px 0;padding:4px 8px;border-left:3px solid;border-radius:6px;background:#0006;font-size:13px}
+.clsbox .info{display:inline}
+.tcls{margin-top:6px;font-size:12px;text-align:center}
+.tcls .up2{color:#5df2a0}.tcls .dn2{color:var(--mute)}
+.spfly{margin:6px 0;padding:5px 8px;border-radius:8px;background:#5fd0ff22;border:1px solid #5fd0ff66;font-size:12px}
+.spfly.warn{background:#ff6b8a22;border-color:#ff6b8a88}

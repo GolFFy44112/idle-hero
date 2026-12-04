@@ -126,12 +126,13 @@ function teamRemove(id){
   var t=fixTeam(),i=t.indexOf(+id);if(i<0||t.length<=1)return false;
   t.splice(i,1);fixTeam();markDirty();return true;
 }
-// strongest owned heroes; the one with the most HP stands in front
+// strongest owned heroes; a tank (else the one with the most HP) stands in front
 function autoTeam(){
   var ids=Object.keys(S.heroes).map(Number).filter(function(id){return HEROES[id]});
   var pw=function(id){var s=stats(id);return powerOf(heroDps(s),s.hp)};
   ids.sort(function(a,b){return pw(b)-pw(a)});
-  var t=ids.slice(0,TEAM_MAX);t.sort(function(a,b){return stats(b).hp-stats(a).hp});
+  var t=ids.slice(0,TEAM_MAX),tk=function(id){return HEROES[id].cls==='tank'?1:0};
+  t.sort(function(a,b){return tk(b)-tk(a)||stats(b).hp-stats(a).hp});
   S.team=t;fixTeam();markDirty();return t;
 }
 function powerOf(dps,hp){return Math.round(Math.sqrt(Math.max(0,dps)*Math.max(0,hp))*10)}
@@ -163,6 +164,20 @@ function gearSum(id){
   var p=pet();if(p)g[p.d.p.k]+=p.d.p.v*petMul(p.s);
   return g;
 }
+// ---- class team bonuses ----
+// members counted for auras: standing members in battle (G.tm), or the saved team outside of it
+function teamClsCount(cls,alive){
+  var n=0;
+  if(alive&&typeof G!=='undefined'&&G.tm&&G.tm.length){G.tm.forEach(function(mb){if(!mb.dead&&HEROES[mb.id].cls===cls)n++});return n}
+  (S.team||[]).forEach(function(id){if(HEROES[id]&&HEROES[id].cls===cls)n++});return n;
+}
+function teamClsSet(){var o={};(S.team||[]).forEach(function(id){if(HEROES[id])o[HEROES[id].cls]=1});return Object.keys(o)}
+function teamSynergy(){return teamClsSet().length>=TEAM_SYN.n}
+// buffer aura (+15%, +5% per extra buffer) and the 3-class synergy
+function teamBonus(){
+  var b=teamClsCount('buff',true),syn=teamSynergy();
+  return {atk:(b?.15+.05*(b-1):0)+(syn?TEAM_SYN.atk:0),hp:syn?TEAM_SYN.hp:0,buff:b,syn:syn};
+}
 var dirty=true,stc={};
 function markDirty(){dirty=true}
 // stats of one hero (default: the leader). Team upgrades, gear, pet and buffs apply to every hero.
@@ -170,12 +185,12 @@ function stats(id){
   if(id===undefined||!S.heroes[id])id=S.active;
   if(dirty){stc={};dirty=false}
   if(stc[id])return stc[id];
-  var hd=HEROES[id],hs=S.heroes[id],l=S.lv,g=gearSum(id),R=ROLE[hd.role],rs=RSCALE[hd.r];
+  var hd=HEROES[id],hs=S.heroes[id],l=S.lv,g=gearSum(id),R=CLS[hd.cls].st,rs=RSCALE[hd.r],tb=teamBonus();
   var lvM=Math.pow(1.045,hs.lv-1)*(1+0.15*(hs.star-1));
   var sp=hd.sig.sp,spv=sigSp(hd,hs);
   var B=G.buffs;
-  var atk=atkOf(l.atk)*R[0]*rs*lvM*(1+g.atk+0.15*hs.sig)*(1+(B.atk?B.atk.v:0));
-  var hp=hpOf(l.hp)*R[1]*rs*lvM*(1+g.hp+(sp==='hp'?spv:0));
+  var atk=atkOf(l.atk)*R[0]*rs*lvM*(1+g.atk+0.15*hs.sig)*(1+(B.atk?B.atk.v:0)+tb.atk);
+  var hp=hpOf(l.hp)*R[1]*rs*lvM*(1+g.hp+(sp==='hp'?spv:0))*(1+tb.hp);
   var spd=Math.min(5,spdOf(l.spd)*R[2]*(1+0.04*hd.r)*(1+g.spd+(sp==='spd'?spv:0)+(B.spd?B.spd.v:0)));
   var crit=Math.min(.9,critOf(l.crit)+g.crit+(sp==='crit'?spv:0)+(B.crit?B.crit.v:0));
   var cd=cdOf(l.cdmg)+g.cdmg+(B.cdmg?B.cdmg.v:0);

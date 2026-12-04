@@ -63,7 +63,7 @@ var SKFX=(function(){
     var mx=G.m?G.m.x-10:MX;
     if(sd.fx==='slash'){
       add({k:'wave',x:HX+34,y:GY-58,x2:mx,col:col,max:ult?.42:.32,R:ult?40:28});
-      if(hd.role==='spd'||hd.role==='dps')add({k:'ghost',hd:hd,x:HX,col:col,max:.35});
+      if(hd.cls==='melee')add({k:'ghost',hd:hd,x:HX,col:col,max:.35});
     }
     if(sd.fx==='rain'||(sd.fx==='burst'&&ult)){
       for(var n=0;n<3;n++)add({k:'flame',x:mx-40+n*36,col:col,max:.75,delay:.12*n,h:ult?130:95});

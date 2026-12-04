@@ -284,6 +284,17 @@ var EN={
  // battle team
  'ส่งตัวละครลงสนามได้':'Send heroes to the field:','ทีมละ':'teams of','ทุกตัวตีพร้อมกัน':'all attack together','จัดทีมได้ในแท็บตัวละคร':'set the team in the Heroes tab','สกิลของตัวที่':'skills of hero','ในทีม':'in the team',
  'อุปกรณ์ของ':'Gear of','ทีมตอนนี้':'Your team','ทีมต่อสู้':'Battle team','หน้า':'Front','กลาง':'Middle','หลัง':'Back','แตะตัวละครด้านล่าง':'tap a hero below','พลังทีม':'Team power',
+ // hero classes / flying monsters
+ 'แท้งค์':'Tank','ประชิด':'Melee','ระยะไกล':'Ranged','ซัพพอร์ต':'Support','บัฟเฟอร์':'Buffer','ควบคุม':'Control','สาย':'Class',
+ 'มอนจะตีแท้งค์ก่อนเสมอ':'Monsters always hit the tank first','รับดาเมจ':'damage taken','ฟันปกติดูดเลือด':'basic attacks lifesteal',
+ 'อยู่แถวหลัง':'From the back row','ไม่ใช่ตัวที่โดนตี':'not the one being hit','ตีมอนบินแรงขึ้น':'flying monsters take more',
+ 'ฮีลเพื่อนที่เลือดน้อยสุด':'Heals the lowest-HP ally','สกิลฮีล':'heal skills','บัฟจากสกิลแรงขึ้น':'skill buffs stronger','นานขึ้น':'longer',
+ 'มอนตีเบาลง':'Monster deals less','และโดนแรงขึ้น':'and takes more','โดนแรงขึ้น':'takes more','สตันนานขึ้น':'stuns last longer',
+ 'มีมอนบิน':'Flying monsters','ตัวตีใกล้ทำดาเมจได้แค่ครึ่งเดียว':'melee heroes deal only half damage','ทีมคุณมีตัวตีไกลแล้ว':'your team has a ranged hero',
+ 'ทีมคุณยังไม่มีตัวตีไกล':'your team has no ranged hero','แท้งค์โดนมอนตีก่อน':'the tank is hit first','ไม่มีแท้งค์':'no tank',
+ 'โบนัสทีม':'Team bonus','จัด':'Field','สายไม่ซ้ำกันเพื่อรับโบนัส':'different classes for a bonus of','ไม่มีตัวตีไกล':'No ranged hero',
+ 'มอนบินจะโดนดาเมจแค่ครึ่งเดียว':'flying monsters take only half damage','มอนบินโดนครึ่งเดียว':'half damage to flyers',
+ 'ตีใกล้':'Melee reach','ตีไกล':'Ranged reach','ตีมอนบินได้เต็ม':'full damage to flyers','ตัวหน้ารับดาเมจเต็ม':'the front hero takes full damage',
  'ตัวหน้าโดนมอนตีก่อน':'the front hero is hit first','ตัวในทีมได้':'team members get','จัดทีมอัตโนมัติ':'Auto team','อยู่ในทีม':'In team','ใส่ทีม':'Put in team',
  'ออกจากทีม':'Leave team','คริ':'Crit','ทั้งทีม':'whole team','รวม':'total','จัดทีมที่แข็งที่สุดแล้ว':'Strongest team set',
 };

@@ -276,20 +276,22 @@ function teamAdv(el){var a=0;teamIds().forEach(function(id){a=Math.max(a,elemMul
 function stageInfo(n){
   var z=zoneOf(n),boss=isBoss(n),el=ZONE_EL[z%7],ms=monStats(n),s=stats(),adj=ZONES[z%7].adj;
   var zm=ZONE_MON[z%7],kinds=boss?[zm[2]]:[zm[0],zm[1]];
-  var mons=kinds.map(function(k){return {kind:k,hue:0,name:MNAME[k],boss:boss}});
+  var mons=kinds.map(function(k){return {kind:k,hue:0,name:MNAME[k],boss:boss,fly:!!FLY[k]}});
+  var flyFrac=mons.filter(function(m){return m.fly}).length/mons.length;
   var bossN=Math.ceil(n/10)*10,bk=ZONE_MON[zoneOf(bossN)%7][2];
   // recommended: kill one monster in ~8s (boss ~20s) and survive the hits taken meanwhile
   var T=boss?BOSS_KILL_T:STAGE_KILL_T,hitEvery=boss?1.3:1.5;
   var recDps=ms.hp/T,recHp=ms.atk*Math.ceil(T/hitEvery);
   var adv=teamAdv(el),edps=0,ehp=0;
-  teamIds().forEach(function(id){var si=stats(id),he=HEROES[id].el;edps+=heroDps(si)*elemMult(he,el,0)*(boss?1+(si.boss||0):1);ehp+=si.hp/elemIn(el,he)});
+  teamIds().forEach(function(id){var si=stats(id),he=HEROES[id].el,fk=1-flyFrac*(heroReach(id)==='melee'?1-FLY_MELEE:-(HEROES[id].cls==='ranged'?FLY_RANGED:0));
+    edps+=heroDps(si)*elemMult(he,el,0)*(boss?1+(si.boss||0):1)*fk;ehp+=si.hp/elemIn(el,he)});
   var rec=powerOf(recDps,recHp),eff=powerOf(edps,ehp),ratio=eff/rec;
   var firstBoss=boss&&n>S.bossGem;
   return {n:n,zone:ZONES[z%7],el:el,boss:boss,mons:mons,bossN:bossN,bossName:MNAME[bk],bossKind:bk,bossHue:0,
     hp:ms.hp,atk:ms.atk,gold:ms.gold*s.gm,exp:expPerKillAt(n,boss),
     gems:boss?Math.round((8+(firstBoss?40+n:0))*(1+s.gem)):0,gemChance:boss?100:4,firstBoss:firstBoss,
     gearChance:boss?100:Math.round(12*(1+s.drop)),weapon:stageWeaponInfo(n),weaponChance:boss?25:4,
-    adv:adv,rec:rec,power:heroPower(),effPower:eff,ratio:ratio,
+    adv:adv,fly:flyFrac>0,teamRanged:teamIds().some(function(id){return heroReach(id)==='ranged'}),rec:rec,power:heroPower(),effPower:eff,ratio:ratio,
     verdict:ratio>=1.5?0:(ratio>=1?1:(ratio>=.6?2:3)),locked:n>S.runMax,current:n===S.stage};
 }
 function expPerKillAt(n,boss){return 2*Math.pow(1.15,n-1)*(boss?5:1)*(1+stats().exp)}
